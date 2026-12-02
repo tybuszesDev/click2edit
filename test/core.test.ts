@@ -100,6 +100,54 @@ describe("inline editor", () => {
     expect($("h1").textContent).toBe("Blurred");
   });
 
+  it("saves once when Enter is followed by blur", async () => {
+    const { $, store } = await setup();
+    $("h1").click();
+    const input = $<HTMLInputElement>("h1 input");
+    input.value = "Once";
+    key(input, "Enter");
+    // Browsers may fire blur when the focused input is removed on re-render.
+    input.dispatchEvent(new Event("blur"));
+    await flush();
+
+    expect(store.save).toHaveBeenCalledTimes(1);
+    expect($("h1").textContent).toBe("Once");
+  });
+
+  it("cancels on Escape without saving, even if blur follows", async () => {
+    const { $, store } = await setup();
+    $("h1").click();
+    const input = $<HTMLInputElement>("h1 input");
+    input.value = "Discard me";
+    key(input, "Escape");
+    input.dispatchEvent(new Event("blur"));
+    await flush();
+
+    expect(store.save).not.toHaveBeenCalled();
+    expect($("h1").textContent).toBe("Hello");
+  });
+
+  it("keeps the input open when clicking inside it", async () => {
+    const { $ } = await setup();
+    $("h1").click();
+    const input = $<HTMLInputElement>("h1 input");
+    input.click();
+    expect($("h1 input")).toBe(input);
+  });
+
+  it("does not close a newly opened editor when the previous one finishes saving", async () => {
+    const { $ } = await setup();
+    $("h1").click();
+    const input = $<HTMLInputElement>("h1 input");
+    input.value = "First";
+    input.dispatchEvent(new Event("blur"));
+    $("p").click();
+    await flush();
+
+    expect($("h1").textContent).toBe("First");
+    expect($("p textarea")).not.toBeNull();
+  });
+
   it("uses a textarea for multiline fields and does not commit on Enter", async () => {
     const { $, store } = await setup();
     $("p").click();
@@ -124,6 +172,21 @@ describe("list editor", () => {
 
     expect(store.data()).toEqual({ features: ["One", "Two"] });
     expect(Array.from(document.querySelectorAll("li"), (li) => li.textContent)).toEqual(["One", "Two"]);
+  });
+});
+
+describe("list editor (cancel)", () => {
+  it("cancels on Escape without saving, even if blur follows", async () => {
+    const { $, store } = await setup();
+    $("ul").click();
+    const textarea = $<HTMLTextAreaElement>("ul textarea");
+    textarea.value = "Discard";
+    key(textarea, "Escape");
+    textarea.dispatchEvent(new Event("blur"));
+    await flush();
+
+    expect(store.save).not.toHaveBeenCalled();
+    expect(Array.from(document.querySelectorAll("li"), (li) => li.textContent)).toEqual(["A", "B"]);
   });
 });
 

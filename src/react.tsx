@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { editable, type EditableInstance } from "./core.js";
 
 type EditableProviderProps = { children: React.ReactNode; editor?: EditableInstance };
@@ -27,6 +27,36 @@ export function EditableProvider({ children, editor = editable }: EditableProvid
 
 export const useEditableMode = () => useContext(EditableContext);
 
+// Finishes an edit exactly once: Enter + blur must not save twice and
+// Escape must not save through the blur fired when the input unmounts.
+// The committed value is read from the field itself, never from a stale closure.
+const useEditSession = (current: string, save: (draft: string) => Promise<void>) => {
+  const [active, setActive] = useState(false);
+  const [draft, setDraft] = useState(current);
+  const done = useRef(false);
+  const open = () => {
+    done.current = false;
+    setDraft(current);
+    setActive(true);
+  };
+  const finish = async (commit: boolean, raw?: string) => {
+    if (done.current) return;
+    done.current = true;
+    try {
+      if (commit) await save(raw ?? draft);
+    } finally {
+      setActive(false);
+    }
+  };
+  return { active, draft, setDraft, open, finish };
+};
+
+const toList = (raw: string) =>
+  raw
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
 type EditableProps = { id: string; defaultValue: string; multiline?: boolean };
 type EditableListProps = { id: string; defaultValue: string[] };
 
@@ -34,39 +64,26 @@ export function Editable({ id, defaultValue, multiline }: EditableProps) {
   const { editor, editing } = useEditableMode();
   useEditorState(editor);
   const value = editor.getValue<string>(id, defaultValue);
-  const [active, setActive] = useState(false);
   const [hover, setHover] = useState(false);
-  const [draft, setDraft] = useState(value);
+  const { active, draft, setDraft, open, finish } = useEditSession(value, (raw) => editor.saveValue(id, raw));
 
-  useEffect(() => setDraft(value), [value]);
   if (!editing) return <>{value}</>;
 
   if (active) {
-    const cancel = () => {
-      setDraft(value);
-      setActive(false);
-    };
-    const commit = async () => {
-      await editor.saveValue(id, draft);
-      setActive(false);
+    const props = {
+      autoFocus: true,
+      value: draft,
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
+      onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => void finish(true, e.currentTarget.value),
     };
     return multiline ? (
-      <textarea
-        autoFocus
-        value={draft}
-        onBlur={() => void commit()}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && cancel()}
-      />
+      <textarea {...props} onKeyDown={(e) => e.key === "Escape" && void finish(false)} />
     ) : (
       <input
-        autoFocus
-        value={draft}
-        onBlur={() => void commit()}
-        onChange={(e) => setDraft(e.target.value)}
+        {...props}
         onKeyDown={(e) => {
-          if (e.key === "Escape") cancel();
-          if (e.key === "Enter") void commit();
+          if (e.key === "Escape") void finish(false);
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) void finish(true, e.currentTarget.value);
         }}
       />
     );
@@ -74,7 +91,7 @@ export function Editable({ id, defaultValue, multiline }: EditableProps) {
 
   return (
     <span
-      onClick={() => setActive(true)}
+      onClick={open}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
@@ -98,40 +115,28 @@ export function EditableList({ id, defaultValue }: EditableListProps) {
   useEditorState(editor);
   const value = editor.getValue<string[]>(id, defaultValue);
   const items = value?.length ? value : defaultValue;
-  const [active, setActive] = useState(false);
-  const [draft, setDraft] = useState(items.join("\n"));
   const [hover, setHover] = useState(false);
+  const { active, draft, setDraft, open, finish } = useEditSession(items.join("\n"), (raw) =>
+    editor.saveValue(id, toList(raw)),
+  );
 
-  useEffect(() => setDraft(items.join("\n")), [items]);
   if (!editing) return <ul>{items.map((item, i) => <li key={`${item}-${i}`}>{item}</li>)}</ul>;
 
   if (active) {
-    const cancel = () => {
-      setDraft(items.join("\n"));
-      setActive(false);
-    };
-    const commit = async () => {
-      const next = draft
-        .split("\n")
-        .map((x) => x.trim())
-        .filter(Boolean);
-      await editor.saveValue(id, next);
-      setActive(false);
-    };
     return (
       <textarea
         autoFocus
         value={draft}
-        onBlur={() => void commit()}
+        onBlur={(e) => void finish(true, e.currentTarget.value)}
         onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && cancel()}
+        onKeyDown={(e) => e.key === "Escape" && void finish(false)}
       />
     );
   }
 
   return (
     <div
-      onClick={() => setActive(true)}
+      onClick={open}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{

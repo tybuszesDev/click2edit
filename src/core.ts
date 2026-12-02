@@ -17,6 +17,12 @@ type MountedRoot = {
 
 const isBrowser = () => typeof window !== "undefined";
 
+const toList = (raw: string) =>
+  raw
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
 export type EditableInstance = {
   init: (options: InitOptions) => void;
   subscribe: (listener: Listener) => () => void;
@@ -42,6 +48,7 @@ export function createEditable(): EditableInstance {
   let editing = false;
   const listeners = new Set<Listener>();
   const mountedRoots = new Set<MountedRoot>();
+  const openNodes = new Set<HTMLElement>();
 
   const adapter = () => config.storageAdapter ?? localStorageAdapter(config.storageKey);
   const notify = () => listeners.forEach((listener) => listener());
@@ -98,6 +105,37 @@ export function createEditable(): EditableInstance {
     node.style.transition = "all 160ms ease";
   };
 
+  // Every editor finishes exactly once: Enter + blur must not save twice,
+  // and Escape must not save through the blur fired when the input is removed.
+  const bindEditor = (
+    node: HTMLElement,
+    field: HTMLInputElement | HTMLTextAreaElement,
+    commitOnEnter: boolean,
+    save: (raw: string) => Promise<void>,
+  ) => {
+    let done = false;
+    openNodes.add(node);
+    const finish = async (commit: boolean) => {
+      if (done) return;
+      done = true;
+      try {
+        if (commit) await save(field.value);
+      } finally {
+        openNodes.delete(node);
+        renderMountedRoots();
+      }
+    };
+    field.addEventListener("blur", () => void finish(true));
+    field.addEventListener("keydown", (e) => {
+      const event = e as KeyboardEvent;
+      if (event.key === "Escape") void finish(false);
+      else if (event.key === "Enter" && commitOnEnter && !event.isComposing) {
+        event.preventDefault();
+        void finish(true);
+      }
+    });
+  };
+
   const openInlineEditor = (node: HTMLElement, id: string, multiline: boolean) => {
     const initial = getValue<string>(id, node.dataset.editableValue || node.textContent || "");
     const input = document.createElement(multiline ? "textarea" : "input");
@@ -111,20 +149,7 @@ export function createEditable(): EditableInstance {
     input.style.boxShadow = "0 0 0 3px rgba(59,130,246,0.12)";
     if (input instanceof HTMLTextAreaElement) input.style.minHeight = "88px";
 
-    const cancel = () => renderMountedRoots();
-    const commit = async () => {
-      await saveValue(id, input.value);
-      renderMountedRoots();
-    };
-
-    input.addEventListener("blur", () => {
-      void commit();
-    });
-    input.addEventListener("keydown", (e) => {
-      const key = (e as KeyboardEvent).key;
-      if (key === "Escape") cancel();
-      if (key === "Enter" && !(input instanceof HTMLTextAreaElement)) void commit();
-    });
+    bindEditor(node, input, !multiline, (raw) => saveValue(id, raw));
 
     node.replaceChildren(input);
     input.focus();
@@ -145,22 +170,7 @@ export function createEditable(): EditableInstance {
     textarea.style.outline = "none";
     textarea.style.boxShadow = "0 0 0 3px rgba(59,130,246,0.12)";
 
-    const cancel = () => renderMountedRoots();
-    const commit = async () => {
-      const next = textarea.value
-        .split("\n")
-        .map((x) => x.trim())
-        .filter(Boolean);
-      await saveValue(id, next);
-      renderMountedRoots();
-    };
-
-    textarea.addEventListener("blur", () => {
-      void commit();
-    });
-    textarea.addEventListener("keydown", (e) => {
-      if ((e as KeyboardEvent).key === "Escape") cancel();
-    });
+    bindEditor(node, textarea, false, (raw) => saveValue(id, toList(raw)));
 
     node.replaceChildren(textarea);
     textarea.focus();
@@ -169,6 +179,7 @@ export function createEditable(): EditableInstance {
   const renderMountedRoots = () => {
     mountedRoots.forEach(({ root }) => {
       root.querySelectorAll<HTMLElement>("[data-editable]").forEach((node) => {
+        if (openNodes.has(node)) return;
         const id = node.dataset.editable || "";
         const fallback = node.dataset.editableDefault || node.textContent || "";
         const value = getValue<string>(id, fallback);
@@ -177,6 +188,7 @@ export function createEditable(): EditableInstance {
       });
 
       root.querySelectorAll<HTMLElement>("[data-editable-list]").forEach((node) => {
+        if (openNodes.has(node)) return;
         const id = node.dataset.editableList || "";
         const fallback = (node.dataset.editableDefault || "")
           .split("|")
@@ -202,6 +214,7 @@ export function createEditable(): EditableInstance {
       if (!target) return;
       const field = target.closest<HTMLElement>("[data-editable]");
       const list = target.closest<HTMLElement>("[data-editable-list]");
+      if ((field && openNodes.has(field)) || (list && openNodes.has(list))) return;
       if (field) {
         event.preventDefault();
         const id = field.dataset.editable || "";
