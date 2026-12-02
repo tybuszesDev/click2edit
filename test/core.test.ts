@@ -23,14 +23,20 @@ const html = `
 
 const cleanups: Array<() => void> = [];
 
+// Every editor made in a test is destroyed afterwards so hotkeys do not leak.
+const make = (options?: Parameters<typeof createEditable>[0]) => {
+  const editor = createEditable(options);
+  cleanups.push(editor.destroy);
+  return editor;
+};
+
 const setup = async (initial: EditableContent = {}, { editing = true } = {}) => {
   document.body.innerHTML = html;
   if (editing) sessionStorage.setItem("__editable_session__", "1");
   const store = memoryAdapter(initial);
-  const editor = createEditable();
+  const editor = make();
   editor.init({ storageAdapter: store.adapter });
   const unmount = editor.mount(document.body);
-  cleanups.push(unmount);
   await flush();
   const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector(selector) as T;
   return { editor, store, unmount, $ };
@@ -192,7 +198,7 @@ describe("list editor (cancel)", () => {
 
 describe("edit mode", () => {
   it("asks for a password and enables edit mode on match", async () => {
-    const editor = createEditable();
+    const editor = make();
     editor.init({ password: "secret", storageAdapter: memoryAdapter().adapter });
     const prompt = vi.fn().mockReturnValueOnce("wrong").mockReturnValueOnce("secret");
     vi.stubGlobal("prompt", prompt);
@@ -214,7 +220,7 @@ describe("edit mode", () => {
 
   it("uses authorize() instead of the local password when given", async () => {
     const authorize = vi.fn(async (pw: string) => pw === "server-secret");
-    const editor = createEditable();
+    const editor = make();
     editor.init({ authorize, storageAdapter: memoryAdapter().adapter });
     vi.stubGlobal(
       "prompt",
@@ -246,11 +252,11 @@ describe("errors", () => {
   const failingSetup = async (adapter: StorageAdapter) => {
     document.body.innerHTML = html;
     sessionStorage.setItem("__editable_session__", "1");
-    const editor = createEditable();
+    const editor = make();
     const onSave = vi.fn();
     const onError = vi.fn();
     editor.init({ storageAdapter: adapter, onSave, onError });
-    cleanups.push(editor.mount(document.body));
+    editor.mount(document.body);
     await flush();
     return { editor, onSave, onError, $: (selector: string) => document.querySelector(selector) as HTMLElement };
   };
@@ -296,7 +302,7 @@ describe("errors", () => {
 
   it("logs to console.error when no onError is given", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const editor = createEditable();
+    const editor = make();
     editor.init({ storageAdapter: { load: () => Promise.reject(new Error("boom")), save: () => {} } });
     await flush();
     expect(log).toHaveBeenCalledWith("[click2edit] load failed", expect.any(Error));
@@ -321,5 +327,55 @@ describe("keyboard access", () => {
     await flush();
     expect(store.save).not.toHaveBeenCalled();
     expect(document.activeElement).toBe($("h1"));
+  });
+});
+
+describe("lifecycle", () => {
+  const hotkey = () =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "E", ctrlKey: true, shiftKey: true, bubbles: true }));
+
+  it("adds no global listeners on import or creation", async () => {
+    vi.resetModules();
+    const spy = vi.spyOn(window, "addEventListener");
+    const mod = await import("../src/index");
+    mod.createEditable();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("toggles edit mode with Ctrl+Shift+E after init", async () => {
+    vi.stubGlobal(
+      "prompt",
+      vi.fn(() => "pw"),
+    );
+    const editor = make({ storageAdapter: memoryAdapter().adapter });
+    hotkey();
+    await flush();
+    expect(editor.isEditing()).toBe(true);
+  });
+
+  it("respects hotkey: false", async () => {
+    const prompt = vi.fn(() => "pw");
+    vi.stubGlobal("prompt", prompt);
+    make({ storageAdapter: memoryAdapter().adapter, hotkey: false });
+    hotkey();
+    await flush();
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it("destroy() removes the hotkey, unmounts roots and drops subscribers", async () => {
+    const prompt = vi.fn(() => "pw");
+    vi.stubGlobal("prompt", prompt);
+    const { editor, $ } = await setup();
+    const listener = vi.fn();
+    editor.subscribe(listener);
+
+    editor.destroy();
+    hotkey();
+    $("h1").click();
+    await editor.saveValue("title", "x");
+
+    expect(prompt).not.toHaveBeenCalled();
+    expect($("h1").querySelector("input")).toBeNull();
+    expect(listener).not.toHaveBeenCalled();
   });
 });

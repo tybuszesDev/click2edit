@@ -30,7 +30,7 @@
     "clean": "rm -rf dist",
     "build": "npm run clean && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -106,5 +106,6 @@
       ],
       "limit": "3 kB"
     }
-  ]
+  ],
+  "sideEffects": false
 }

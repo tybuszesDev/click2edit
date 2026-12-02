@@ -12,14 +12,11 @@ export type InitOptions = {
   onSave?: (id: string, value: unknown) => void;
   /** Called when loading or saving fails. Defaults to console.error. */
   onError?: (error: unknown, info: ErrorInfo) => void;
+  /** Toggle edit mode with Ctrl/Cmd + Shift + E. Default: true. */
+  hotkey?: boolean;
 };
 
 type Listener = () => void;
-
-type MountedRoot = {
-  root: ParentNode;
-  clickHandler: (e: Event) => void;
-};
 
 const isBrowser = () => typeof window !== "undefined";
 
@@ -38,9 +35,15 @@ export type EditableInstance = {
   saveValue: <T>(id: string, next: T) => Promise<void>;
   mount: (root?: ParentNode) => () => void;
   load: () => Promise<void>;
+  /** Unmounts all roots, removes the hotkey listener and drops subscribers. */
+  destroy: () => void;
 };
 
-export function createEditable(): EditableInstance {
+/**
+ * Creates an independent editor. Nothing touches the DOM or global listeners
+ * until init() or mount() is called.
+ */
+export function createEditable(options?: InitOptions): EditableInstance {
   const config = {
     password: "",
     storageKey: "__editable_content__",
@@ -49,14 +52,17 @@ export function createEditable(): EditableInstance {
     authorize: undefined as InitOptions["authorize"],
     onSave: undefined as InitOptions["onSave"],
     onError: undefined as InitOptions["onError"],
+    hotkey: true,
   };
   let content: EditableContent = {};
   let loaded = false;
   let loadingPromise: Promise<void> | null = null;
   let editing = false;
   const listeners = new Set<Listener>();
-  const mountedRoots = new Set<MountedRoot>();
+  const mountedRoots = new Set<ParentNode>();
+  const unmounts = new Set<() => void>();
   const openNodes = new Set<HTMLElement>();
+  let removeHotkey: (() => void) | null = null;
 
   const adapter = () => config.storageAdapter ?? localStorageAdapter(config.storageKey);
   const notify = () => {
@@ -225,7 +231,7 @@ export function createEditable(): EditableInstance {
   };
 
   const renderMountedRoots = () => {
-    mountedRoots.forEach(({ root }) => {
+    mountedRoots.forEach((root) => {
       root.querySelectorAll<HTMLElement>("[data-editable]").forEach((node) => {
         if (openNodes.has(node)) return;
         const id = node.dataset.editable || "";
@@ -280,19 +286,22 @@ export function createEditable(): EditableInstance {
       if (target.matches("[data-editable], [data-editable-list]")) open(event, target);
     };
 
-    const mounted = { root, clickHandler };
-    mountedRoots.add(mounted);
+    syncHotkey();
+    mountedRoots.add(root);
     root.addEventListener("click", clickHandler);
     root.addEventListener("keydown", keyHandler);
     void load().then(renderMountedRoots);
     const unsub = subscribe(renderMountedRoots);
 
-    return () => {
+    const unmount = () => {
       unsub();
-      mountedRoots.delete(mounted);
+      unmounts.delete(unmount);
+      mountedRoots.delete(root);
       root.removeEventListener("click", clickHandler);
       root.removeEventListener("keydown", keyHandler);
     };
+    unmounts.add(unmount);
+    return unmount;
   };
 
   const subscribe = (listener: Listener) => {
@@ -325,24 +334,43 @@ export function createEditable(): EditableInstance {
     notify();
   };
 
+  // Attached lazily by init()/mount() and removed by destroy(), so importing
+  // or creating an editor never adds global listeners.
+  const syncHotkey = () => {
+    if (!isBrowser()) return;
+    if (!config.hotkey) {
+      removeHotkey?.();
+      removeHotkey = null;
+      return;
+    }
+    if (removeHotkey) return;
+    const onKeydown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        toggleEdit();
+      }
+    };
+    window.addEventListener("keydown", onKeydown);
+    removeHotkey = () => window.removeEventListener("keydown", onKeydown);
+  };
+
   const init = (options: InitOptions) => {
     Object.assign(config, options);
     if (isBrowser()) editing = sessionStorage.getItem(config.sessionKey) === "1";
+    syncHotkey();
     loaded = false;
     void load();
     notify();
   };
 
-  if (isBrowser()) {
-    window.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "e") {
-        e.preventDefault();
-        toggleEdit();
-      }
-    });
-  }
+  const destroy = () => {
+    for (const unmount of [...unmounts]) unmount();
+    removeHotkey?.();
+    removeHotkey = null;
+    listeners.clear();
+  };
 
-  return {
+  const instance: EditableInstance = {
     init,
     subscribe,
     isEditing: () => editing,
@@ -351,7 +379,11 @@ export function createEditable(): EditableInstance {
     saveValue,
     mount,
     load,
+    destroy,
   };
+  if (options) init(options);
+  return instance;
 }
 
-export const editable = createEditable();
+/** Shared default instance. Like any editor, it is inert until init() or mount(). */
+export const editable = /* @__PURE__ */ createEditable();
