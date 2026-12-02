@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-02)
+
+### Documentation
+
+- The README of `click2edit` and `click2edit-react` opens with a short demo GIF: unlock edit mode, edit a headline and a list in place, and see the saved content. No code changes.
+
 ## 0.4.0 (2026-12-02)
 
 ### Added

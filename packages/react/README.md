@@ -2,6 +2,8 @@
 
 React components for [click2edit](https://github.com/tybuszesDev/click2edit). The core package is framework-agnostic; install this one only if you use React.
 
+![click2edit demo: unlock edit mode, change a headline and a list in place, and see the saved content](https://raw.githubusercontent.com/tybuszesDev/click2edit/main/docs/demo.gif)
+
 ```bash
 npm i click2edit click2edit-react
 ```
