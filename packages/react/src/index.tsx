@@ -57,9 +57,11 @@ const useEditSession = (current: string, save: (draft: string) => Promise<void>)
     done.current = true;
     refocus.current = viaKeyboard;
     try {
-      if (commit) {
+      const next = raw ?? draft;
+      // An unchanged field is not saved, so defaults never get frozen into storage.
+      if (commit && next !== current) {
         setSaving(true);
-        await save(raw ?? draft);
+        await save(next);
       }
     } catch {
       // Already reported through onError by saveValue.

@@ -80,6 +80,14 @@ describe("<Editable>", () => {
     expect(store.save).not.toHaveBeenCalled();
     expect(container.querySelector("h1")!.textContent).toContain("Hello");
   });
+
+  it("does not save when left unchanged", async () => {
+    const { store } = await setup();
+    await act(async () => container.querySelector<HTMLElement>("h1 > span")!.click());
+    await act(async () => blur(container.querySelector("input")!));
+    expect(store.save).not.toHaveBeenCalled();
+    expect(container.querySelector("input")).toBeNull();
+  });
 });
 
 describe("<EditableList>", () => {

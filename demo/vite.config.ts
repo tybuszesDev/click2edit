@@ -16,7 +16,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      input: { react: path("index.html"), vanilla: path("vanilla.html") },
+      input: { main: path("index.html"), react: path("react.html") },
     },
   },
 });

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>click2edit with React</title>
+    <meta name="description" content="The click2edit demo built with the click2edit-react components." />
+  </head>
+  <body>
+    <header class="masthead shell">
+      <a class="wordmark" href="./">click2edit</a>
+      <nav class="masthead-links" aria-label="Project links">
+        <div class="install">
+          <code>npm i click2edit click2edit-react</code>
+          <button type="button" class="copy" data-copy="npm i click2edit click2edit-react">Copy</button>
+        </div>
+        <a href="https://github.com/tybuszesDev/click2edit">GitHub</a>
+        <a href="https://www.npmjs.com/package/click2edit-react">npm</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro intro-compact shell">
+        <h1>The same editor, as React components.</h1>
+        <div class="intro-side">
+          <p>
+            <code>click2edit-react</code> wraps the core in <code>&lt;Editable&gt;</code> and
+            <code>&lt;EditableList&gt;</code>. It shares content with the
+            <a href="./#product">plain HTML version</a> of this page, so edits made there show up here.
+          </p>
+          <div class="edit-controls">
+            <button type="button" class="primary" data-toggle-edit>Start editing</button>
+            <span class="hotkey">or press <kbd data-mod>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace shell" aria-label="Live demo">
+        <div class="examples">
+          <div class="sheet" data-domain="ledgerly.example">
+            <div id="root"></div>
+          </div>
+        </div>
+
+        <aside class="inspector" aria-label="What happens under the hood">
+          <section>
+            <h2>Try it</h2>
+            <ol class="steps">
+              <li>Press <strong>Start editing</strong>. Any password works in this demo.</li>
+              <li>Click any highlighted text and type.</li>
+              <li>Press Enter or click away to save. Esc cancels.</li>
+            </ol>
+          </section>
+          <section>
+            <h2>Component</h2>
+            <pre class="code"><code>&lt;EditableProvider editor={editor}&gt;
+  &lt;h2&gt;
+    &lt;Editable
+      id="product.headline"
+      defaultValue="Send an invoice…" /&gt;
+  &lt;/h2&gt;
+  &lt;EditableList
+    id="product.solo.features"
+    defaultValue={["5 invoices a month"]} /&gt;
+&lt;/EditableProvider&gt;</code></pre>
+          </section>
+          <section>
+            <h2>Saved content</h2>
+            <pre class="code code-json" data-saved-content>Nothing saved yet. Your first edit appears here.</pre>
+            <p class="note">
+              Stored in this browser's localStorage, so only you see your edits.
+              <button type="button" class="link-button" data-reset>Reset demo</button>
+            </p>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="colophon shell">
+      <p>MIT licensed. <a href="https://github.com/tybuszesDev/click2edit">Source and docs on GitHub</a></p>
+    </footer>
+
+    <dialog class="password-dialog" data-password-dialog aria-labelledby="password-title">
+      <form method="dialog">
+        <h2 id="password-title">Start editing</h2>
+        <p>On a real site your server checks this password. In this demo any password works.</p>
+        <label for="password-input">Password</label>
+        <input id="password-input" name="password" type="password" autocomplete="off" required />
+        <div class="dialog-actions">
+          <button type="button" class="secondary" data-cancel>Cancel</button>
+          <button type="submit" class="primary" value="ok">Start editing</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
+
+    <script type="module" src="/src/react-main.tsx"></script>
+  </body>
+</html>
