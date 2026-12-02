@@ -5,6 +5,7 @@
     "types": ["node"],
     "paths": {
       "click2edit/styles.css": ["./packages/click2edit/src/styles.css"],
+      "click2edit/suggest": ["./packages/click2edit/src/suggest.ts"],
       "click2edit": ["./packages/click2edit/src/index.ts"],
       "click2edit-react": ["./packages/react/src/index.tsx"]
     }

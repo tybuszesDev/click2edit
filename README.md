@@ -7,7 +7,7 @@
 
 Click any text on your site, edit it, done. No CMS, no admin panel.
 
-**[Live demo](https://tybuszesdev.github.io/click2edit/)**: press `Ctrl/Cmd + Shift + E`; any password works.
+**[Live demo](https://tybuszesdev.github.io/click2edit/)**: press `Ctrl/Cmd + Shift + E`; any password works. Switch to **Developer** view to set limits on the example fields.
 
 - ~2 kB, zero dependencies, framework-agnostic (plain HTML attributes)
 - Pluggable storage: `localStorage`, any HTTP API, or your own adapter
@@ -94,6 +94,8 @@ import { suggestLimits } from "click2edit/suggest";
 console.table(suggestLimits()); // id, attributes to paste, reason
 suggestLimits(document, { apply: true }); // or set them on fields that have no limits yet
 ```
+
+Pass a container to check every field in it, or a single field to check only that one.
 
 It suggests:
 

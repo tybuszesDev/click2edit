@@ -3,10 +3,12 @@ import "@fontsource/instrument-serif/400.css";
 import "@fontsource/instrument-serif/400-italic.css";
 import "@fontsource-variable/unbounded";
 import { editor } from "./editor";
+import { setupLimits } from "./limits";
 import { setupFieldInspector, setupShell } from "./shell";
 
 setupShell();
 setupFieldInspector();
+const limits = setupLimits();
 editor.mount(document);
 
 // Example tabs. The selected example is kept in the URL hash, so links can point at one.
@@ -22,6 +24,7 @@ const select = (name: string, focus = false) => {
   }
   if (focus) target.focus();
   history.replaceState(null, "", `#${target.dataset.tab}`);
+  limits.refresh();
 };
 
 for (const tab of tabs) {

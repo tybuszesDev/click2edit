@@ -75,6 +75,16 @@ describe("suggestLimits", () => {
     expect(field.hasAttribute("data-editable-required")).toBe(true);
   });
 
+  it("accepts a single field as root", () => {
+    document.body.innerHTML = `<p data-editable="a">Hello</p><p data-editable="b">World</p>`;
+    const field = document.querySelector<HTMLElement>("[data-editable=b]")!;
+    expect(suggestLimits(field, { apply: true })).toEqual([
+      { id: "b", attributes: 'data-editable-maxlength="20" data-editable-required', reason: "5 characters now" },
+    ]);
+    expect(field.dataset.editableMaxlength).toBe("20");
+    expect(document.querySelector<HTMLElement>("[data-editable=a]")!.dataset.editableMaxlength).toBeUndefined();
+  });
+
   it("changes nothing without apply", () => {
     suggest(`<p data-editable="h">Hello</p>`);
     expect(document.querySelector("p")!.attributes).toHaveLength(1);

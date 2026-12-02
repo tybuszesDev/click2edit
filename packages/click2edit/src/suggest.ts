@@ -114,11 +114,16 @@ const format = (limits: Limits) =>
     )
     .join(" ");
 
+const FIELDS = "[data-editable], [data-editable-list]";
+
+/** Suggests limits for every field in root. Root may also be a single field. */
 export function suggestLimits(root: ParentNode = document, options: SuggestOptions = {}): Suggestion[] {
   const { apply = false, slack = 1.5 } = options;
   const suggestions: Suggestion[] = [];
+  const nodes = Array.from(root.querySelectorAll<HTMLElement>(FIELDS));
+  if (root instanceof HTMLElement && root.matches(FIELDS)) nodes.unshift(root);
 
-  for (const node of root.querySelectorAll<HTMLElement>("[data-editable], [data-editable-list]")) {
+  for (const node of nodes) {
     const list = node.hasAttribute("data-editable-list");
     const id = (list ? node.dataset.editableList : node.dataset.editable) || "";
     const text = list ? "" : (node.dataset.editableDefault ?? textOf(node));

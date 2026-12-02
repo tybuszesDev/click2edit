@@ -1,5 +1,6 @@
 /* click2edit demo. Concept: an editor's proof desk. Client sites lie on it as
-   white sheets; edit mode marks editable copy with a highlighter. */
+   white sheets; edit mode marks editable copy with a highlighter. In developer
+   view the sheet is marked up in blue pencil instead: that is where limits are set. */
 
 :root {
   --graphite: #262b30;
@@ -10,6 +11,7 @@
   --muted: #5b636b;
   --saved: #2e7d4f;
   --error: #b3261e;
+  --pencil: #2456c9;
 
   --shell-font: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --code-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -361,6 +363,181 @@ kbd {
   margin: 10px 0 0;
   font-size: 0.8125rem;
   color: var(--muted);
+}
+
+.note-warning {
+  color: var(--error);
+}
+
+/* Limit attributes in markup previews. */
+.code mark {
+  padding: 0 2px;
+  border-radius: 2px;
+  background: rgb(92 140 255 / 0.28);
+  color: #dfe8ff;
+}
+
+/* "View as" switch: site owner (highlighter) or developer (blue pencil). */
+
+.role-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  border: 2px solid var(--graphite);
+  border-radius: 999px;
+  background: var(--sheet);
+}
+
+/* Floated, the legend is laid out as a flex item instead of sitting on the border. */
+.role-switch-label {
+  float: left;
+  padding: 0 8px 0 10px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.role-switch button {
+  flex: 1;
+  padding: 0.55em 0.9em;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.role-switch [data-set-role="owner"][aria-pressed="true"] {
+  background: var(--marker);
+}
+
+.role-switch [data-set-role="developer"][aria-pressed="true"] {
+  background: var(--pencil);
+  color: #fff;
+}
+
+.role-panel {
+  display: grid;
+  gap: 28px;
+}
+
+[data-role-panel="developer"] h2 {
+  border-top-color: var(--pencil);
+}
+
+.role-intro {
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
+}
+
+/* Developer view: the limits form. */
+
+.limits-form,
+.control-group {
+  display: grid;
+  gap: 12px;
+}
+
+.limits-form {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--rule);
+}
+
+.control {
+  display: grid;
+  gap: 5px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.control-hint {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.control :where(input:not([type="checkbox"]), select) {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--graphite);
+  border-radius: 6px;
+  background: var(--sheet);
+  font: inherit;
+  font-weight: 400;
+}
+
+.control :where(input[data-attr="pattern"]) {
+  font-family: var(--code-font);
+  font-size: 0.8125rem;
+}
+
+.control :where(input:focus-visible, select:focus-visible) {
+  outline: 3px solid rgb(36 86 201 / 0.35);
+  outline-offset: 0;
+  border-color: var(--pencil);
+}
+
+.control-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--pencil);
+}
+
+.control-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.limit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 4px;
+}
+
+.small {
+  padding: 0.55em 1em;
+  font-size: 0.875rem;
+}
+
+.try-limits .primary {
+  width: 100%;
+}
+
+/* These set display: grid, which would otherwise override the hidden attribute. */
+:is(.role-panel, .limits-form, .control-group, .control-row)[hidden] {
+  display: none;
+}
+
+/* Developer view on the sheet: fields are boxed in blue pencil, the picked one solid. */
+
+[data-role="developer"] :is([data-editable], [data-editable-list]) {
+  outline: 1.5px dashed var(--pencil);
+  outline-offset: 4px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+[data-role="developer"] :is([data-editable], [data-editable-list]):hover {
+  outline-style: solid;
+}
+
+[data-role="developer"] [data-dev-selected] {
+  outline: 2px solid var(--pencil);
+  background-color: rgb(36 86 201 / 0.08);
 }
 
 /* Setup */

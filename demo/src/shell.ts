@@ -43,20 +43,34 @@ export const setupShell = () => {
   }
 };
 
+export const FIELDS = "[data-editable], [data-editable-list]";
+
+// The data-editable-* attributes that only mark a field; every other one is a limit.
+const MARKERS = new Set(["data-editable", "data-editable-list", "data-editable-default", "data-editable-multiline"]);
+
+// Writes a field's opening tag with its data-editable attributes into out.
+// Limit attributes are wrapped in <mark>, so they stand out from the markers.
+export const renderMarkup = (out: HTMLElement, field: HTMLElement) => {
+  const lines: Node[] = [document.createTextNode(`<${field.tagName.toLowerCase()}`)];
+  for (const { name, value } of field.attributes) {
+    if (!name.startsWith("data-editable")) continue;
+    const text = value === "" && !MARKERS.has(name) ? name : `${name}="${value}"`;
+    const attr = MARKERS.has(name) ? document.createTextNode(text) : document.createElement("mark");
+    attr.textContent = text;
+    lines.push(document.createTextNode("\n  "), attr);
+  }
+  lines.push(document.createTextNode(">"));
+  out.replaceChildren(...lines);
+};
+
 // Shows the markup of the field under the pointer or keyboard focus.
 export const setupFieldInspector = () => {
   const out = document.querySelector<HTMLElement>("[data-field-markup]");
   if (!out) return;
   const show = (event: Event) => {
     if (!(event.target instanceof Element)) return;
-    const field = event.target.closest<HTMLElement>("[data-editable], [data-editable-list]");
-    if (!field) return;
-    const tag = field.tagName.toLowerCase();
-    const attrs = Array.from(field.attributes)
-      .filter((attr) => attr.name.startsWith("data-editable"))
-      .map((attr) => `\n  ${attr.name}="${attr.value}"`)
-      .join("");
-    out.textContent = `<${tag}${attrs}>`;
+    const field = event.target.closest<HTMLElement>(FIELDS);
+    if (field) renderMarkup(out, field);
   };
   document.addEventListener("pointerover", show);
   document.addEventListener("focusin", show);
