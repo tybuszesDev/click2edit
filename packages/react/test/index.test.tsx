@@ -1,8 +1,8 @@
+import { createEditable, type EditableContent, type StorageAdapter } from "click2edit";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEditable, type EditableContent, type StorageAdapter } from "../src/index";
-import { Editable, EditableList, EditableProvider } from "../src/react";
+import { Editable, EditableList, EditableProvider } from "../src/index";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

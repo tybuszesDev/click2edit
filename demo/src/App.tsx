@@ -5,8 +5,8 @@ import {
   localStorageAdapter,
   type StorageAdapter,
   vercelPasswordAuth,
-} from "../../src/index";
-import { Editable, EditableList, EditableProvider, useEditableMode } from "../../src/react";
+} from "click2edit";
+import { Editable, EditableList, EditableProvider, useEditableMode } from "click2edit-react";
 
 const localAdapter = localStorageAdapter("__editable_demo_content__");
 const remoteAdapter = httpAdapter({ url: "/api/editable" });

@@ -18,3 +18,7 @@ editable-content.json
 .idea/
 .vscode/
 *.log
+
+# copied in at pack time
+packages/*/LICENSE
+packages/click2edit/README.md

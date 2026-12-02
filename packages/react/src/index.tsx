@@ -1,6 +1,6 @@
+import { type EditableInstance, editable } from "click2edit";
 import type React from "react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { type EditableInstance, editable } from "./core.js";
 
 type EditableProviderProps = { children: React.ReactNode; editor?: EditableInstance };
 type EditableContextValue = { editor: EditableInstance; editing: boolean };

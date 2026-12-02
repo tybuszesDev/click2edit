@@ -1,4 +1,4 @@
-import "../../src/styles.css";
+import "click2edit/styles.css";
 import {
   type EditableContent,
   editable,
@@ -6,7 +6,7 @@ import {
   localStorageAdapter,
   type StorageAdapter,
   vercelPasswordAuth,
-} from "../../src/index";
+} from "click2edit";
 
 const localAdapter = localStorageAdapter("__editable_demo_content__");
 const remoteAdapter = httpAdapter({ url: "/api/editable" });
