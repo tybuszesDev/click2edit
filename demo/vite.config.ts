@@ -4,6 +4,8 @@ import { defineConfig } from "vite";
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
+  // GitHub Pages serves the demo from /click2edit/; Vercel and local dev from /.
+  base: process.env.DEMO_BASE ?? "/",
   resolve: {
     // The demo runs against package sources, exactly as users import them.
     alias: [

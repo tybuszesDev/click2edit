@@ -182,3 +182,7 @@ body {
     padding: 22px;
   }
 }
+
+a.status-chip {
+  text-decoration: none;
+}
