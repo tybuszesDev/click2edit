@@ -1,7 +1,7 @@
 {
   "name": "click2edit",
   "version": "0.2.1",
-  "description": "Tiny inline editing for any JS stack (vanilla core + React adapter)",
+  "description": "Tiny, dependency-free click-to-edit for any website. Framework-agnostic core, optional React adapter, pluggable storage.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -34,13 +34,29 @@
     "prepublishOnly": "npm run build"
   },
   "keywords": [
-    "react",
+    "framework-agnostic",
     "inline-edit",
-    "localstorage",
-    "cms-light"
+    "click-to-edit",
+    "inline-editing",
+    "cms",
+    "lightweight",
+    "zero-dependency",
+    "vanilla-js",
+    "react"
   ],
   "author": "Lukasz Tybuszewski",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tybuszesDev/click2edit.git"
+  },
+  "homepage": "https://github.com/tybuszesDev/click2edit#readme",
+  "bugs": {
+    "url": "https://github.com/tybuszesDev/click2edit/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18"
@@ -54,9 +70,9 @@
     }
   },
   "devDependencies": {
-    "@vercel/blob": "^1.1.1",
-    "@types/react-dom": "^19.0.0",
     "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vercel/blob": "^1.1.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.8.0",
