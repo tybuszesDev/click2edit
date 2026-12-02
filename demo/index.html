@@ -4,10 +4,250 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
-    <title>click2edit demo</title>
+    <title>click2edit: let people edit their own website</title>
+    <meta
+      name="description"
+      content="Live demo of click2edit, a 1.7 kB library that turns any text on a page into an inline editor."
+    />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <header class="masthead shell">
+      <a class="wordmark" href="./">click2edit</a>
+      <nav class="masthead-links" aria-label="Project links">
+        <div class="install">
+          <code>npm i click2edit</code>
+          <button type="button" class="copy" data-copy="npm i click2edit">Copy</button>
+        </div>
+        <a href="https://github.com/tybuszesDev/click2edit">GitHub</a>
+        <a href="https://www.npmjs.com/package/click2edit">npm</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro shell">
+        <h1>Let people edit their own website.</h1>
+        <div class="intro-side">
+          <p>
+            click2edit turns any text on a page into an inline editor. Mark elements with a
+            <code>data-editable</code> attribute, and whoever knows the password can change them right on the page.
+          </p>
+          <ul class="facts">
+            <li><strong>1.7 kB</strong> core</li>
+            <li><strong>Zero</strong> dependencies</li>
+            <li><strong>Any</strong> framework</li>
+          </ul>
+          <div class="edit-controls">
+            <button type="button" class="primary" data-toggle-edit>Start editing</button>
+            <span class="hotkey">or press <kbd data-mod>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace shell" aria-label="Live demo">
+        <div class="examples">
+          <div class="tabs" role="tablist" aria-label="Examples">
+            <button type="button" role="tab" id="tab-bakery" aria-controls="panel-bakery" data-tab="bakery">
+              <span class="tab-name">Local bakery</span>
+              <span class="tab-note">The owner posts holiday hours and today's bakes.</span>
+            </button>
+            <button type="button" role="tab" id="tab-product" aria-controls="panel-product" data-tab="product">
+              <span class="tab-name">Product page</span>
+              <span class="tab-note">Marketing changes copy and prices without a deploy.</span>
+            </button>
+            <button type="button" role="tab" id="tab-portfolio" aria-controls="panel-portfolio" data-tab="portfolio">
+              <span class="tab-name">Portfolio</span>
+              <span class="tab-note">A freelancer keeps availability and services current.</span>
+            </button>
+          </div>
+
+          <div class="sheet" role="tabpanel" id="panel-bakery" aria-labelledby="tab-bakery" data-domain="two-loaves.example">
+            <article class="site site-bakery">
+              <p class="bakery-notice" data-editable="bakery.notice">
+                Closed on December 25 and 26. Order your stollen by December 22.
+              </p>
+              <header class="bakery-header">
+                <span class="bakery-logo">Two Loaves</span>
+                <span class="bakery-nav">Breads &amp; pastries<span>Visit us</span></span>
+              </header>
+              <h2 class="bakery-headline" data-editable="bakery.headline">Sourdough, baked before you wake up.</h2>
+              <p class="bakery-intro" data-editable="bakery.intro" data-editable-multiline="true">
+                A neighborhood bakery on Garden Street. Every loaf is mixed by hand and baked in a wood-fired oven
+                each morning.
+              </p>
+              <div class="bakery-columns">
+                <section>
+                  <h3>Today's bakes</h3>
+                  <ul
+                    class="bakery-list"
+                    data-editable-list="bakery.today"
+                    data-editable-default="Country sourdough|Cardamom buns|Seeded rye|Pain au chocolat"
+                  ></ul>
+                </section>
+                <section>
+                  <h3>Opening hours</h3>
+                  <ul
+                    class="bakery-hours"
+                    data-editable-list="bakery.hours"
+                    data-editable-default="Tue to Fri, 7:00 to 18:00|Saturday, 8:00 to 15:00|Sunday and Monday, closed"
+                  ></ul>
+                  <p class="bakery-address" data-editable="bakery.address" data-editable-multiline="true">
+                    14 Garden Street, near the market square
+                  </p>
+                </section>
+              </div>
+            </article>
+          </div>
+
+          <div
+            class="sheet"
+            role="tabpanel"
+            id="panel-product"
+            aria-labelledby="tab-product"
+            data-domain="ledgerly.example"
+            hidden
+          >
+            <article class="site site-product">
+              <header class="product-header">
+                <span class="product-logo">Ledgerly</span>
+                <span class="product-nav">Features<span>Pricing</span><span>Sign in</span></span>
+              </header>
+              <h2 class="product-headline" data-editable="product.headline">Send an invoice in under a minute.</h2>
+              <p class="product-sub" data-editable="product.subhead" data-editable-multiline="true">
+                Ledgerly fills in your client details, tracks who has paid and sends polite reminders, so you can get
+                back to the actual work.
+              </p>
+              <a class="product-cta" href="#product"><span data-editable="product.cta">Start a free trial</span></a>
+              <div class="product-plans">
+                <section class="plan">
+                  <h3>Solo</h3>
+                  <p class="plan-price" data-editable="product.solo.price">$0</p>
+                  <ul
+                    data-editable-list="product.solo.features"
+                    data-editable-default="5 invoices a month|Payment reminders|PDF export"
+                  ></ul>
+                </section>
+                <section class="plan plan-featured">
+                  <h3>Studio</h3>
+                  <p class="plan-price" data-editable="product.studio.price">$12 / month</p>
+                  <ul
+                    data-editable-list="product.studio.features"
+                    data-editable-default="Unlimited invoices|Recurring billing|Your logo and colors|Priority support"
+                  ></ul>
+                </section>
+              </div>
+            </article>
+          </div>
+
+          <div
+            class="sheet"
+            role="tabpanel"
+            id="panel-portfolio"
+            aria-labelledby="tab-portfolio"
+            data-domain="mayaokafor.example"
+            hidden
+          >
+            <article class="site site-portfolio">
+              <p class="portfolio-status" data-editable="portfolio.status">Booking new projects from March 2027</p>
+              <h2 class="portfolio-name" data-editable="portfolio.name">Maya Okafor</h2>
+              <p class="portfolio-bio" data-editable="portfolio.bio" data-editable-multiline="true">
+                Illustrator in Lisbon. I draw for magazines, book covers and brands that would rather not look like
+                everyone else.
+              </p>
+              <div class="portfolio-columns">
+                <section>
+                  <h3>What I do</h3>
+                  <ul
+                    data-editable-list="portfolio.services"
+                    data-editable-default="Editorial illustration|Book covers|Brand characters|Murals"
+                  ></ul>
+                </section>
+                <section>
+                  <h3>Recent clients</h3>
+                  <ul
+                    data-editable-list="portfolio.clients"
+                    data-editable-default="Harbor Review|Quill &amp; Fern Books|Northwind Coffee|Alfama Food Festival"
+                  ></ul>
+                </section>
+              </div>
+              <p class="portfolio-contact">
+                Write to <span data-editable="portfolio.email">hello@mayaokafor.example</span>
+              </p>
+            </article>
+          </div>
+        </div>
+
+        <aside class="inspector" aria-label="What happens under the hood">
+          <section>
+            <h2>Try it</h2>
+            <ol class="steps">
+              <li>Press <strong>Start editing</strong>. Any password works in this demo.</li>
+              <li>Click any highlighted text and type.</li>
+              <li>Press Enter or click away to save. Esc cancels.</li>
+              <li>Reload the page. Your edits are still there.</li>
+            </ol>
+          </section>
+          <section>
+            <h2>Field markup</h2>
+            <pre class="code" data-field-markup>Point at a highlighted field to see its markup.</pre>
+          </section>
+          <section>
+            <h2>Saved content</h2>
+            <pre class="code code-json" data-saved-content>Nothing saved yet. Your first edit appears here.</pre>
+            <p class="note">
+              Stored in this browser's localStorage, so only you see your edits.
+              <button type="button" class="link-button" data-reset>Reset demo</button>
+            </p>
+          </section>
+        </aside>
+      </section>
+
+      <section class="setup shell" aria-labelledby="setup-title">
+        <h2 id="setup-title">Add it to your site</h2>
+        <div class="setup-grid">
+          <div>
+            <h3>Mark the text people may edit</h3>
+            <pre class="code"><code>&lt;h1 data-editable="hero.title"&gt;Hello&lt;/h1&gt;
+&lt;p data-editable="hero.text"
+   data-editable-multiline="true"&gt;…&lt;/p&gt;
+&lt;ul data-editable-list="hours"&gt;&lt;/ul&gt;</code></pre>
+          </div>
+          <div>
+            <h3>Connect it to your backend</h3>
+            <pre class="code"><code>import { createEditable, httpAdapter, httpPasswordAuth } from "click2edit";
+import "click2edit/styles.css";
+
+createEditable({
+  storageAdapter: httpAdapter({ url: "/api/editable" }),
+  authorize: httpPasswordAuth({ url: "/api/editable" }),
+}).mount(document);</code></pre>
+          </div>
+        </div>
+        <p class="setup-more">
+          Using React? The same editor ships as components in <code>click2edit-react</code>.
+          <a href="react.html">See the React example</a>
+        </p>
+      </section>
+    </main>
+
+    <footer class="colophon shell">
+      <p>MIT licensed. <a href="https://github.com/tybuszesDev/click2edit">Source and docs on GitHub</a></p>
+    </footer>
+
+    <dialog class="password-dialog" data-password-dialog aria-labelledby="password-title">
+      <form method="dialog">
+        <h2 id="password-title">Start editing</h2>
+        <p>On a real site your server checks this password. In this demo any password works.</p>
+        <label for="password-input">Password</label>
+        <input id="password-input" name="password" type="password" autocomplete="off" required />
+        <div class="dialog-actions">
+          <button type="button" class="secondary" data-cancel>Cancel</button>
+          <button type="submit" class="primary" value="ok">Start editing</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
+
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
