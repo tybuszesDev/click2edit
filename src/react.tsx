@@ -44,6 +44,8 @@ const useEditSession = (current: string, save: (draft: string) => Promise<void>)
     done.current = true;
     try {
       if (commit) await save(raw ?? draft);
+    } catch {
+      // Already reported through onError by saveValue.
     } finally {
       setActive(false);
     }

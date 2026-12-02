@@ -37,17 +37,18 @@ export const httpAdapter = ({ url, password }: HttpAdapterOptions): StorageAdapt
   return {
     load: async () => {
       const res = await fetch(url, { method: "GET", headers, credentials: "same-origin" });
-      if (!res.ok) return {};
+      if (!res.ok) throw new Error(`GET ${url} failed with HTTP ${res.status}`);
       const data = (await res.json()) as EditableContent;
-      return data && typeof data === "object" ? data : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
     },
     save: async (content) => {
-      await fetch(url, {
+      const res = await fetch(url, {
         method: "PUT",
         headers,
         credentials: "same-origin",
         body: JSON.stringify(content),
       });
+      if (!res.ok) throw new Error(`PUT ${url} failed with HTTP ${res.status}`);
     },
   };
 };

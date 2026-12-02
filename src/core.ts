@@ -1,11 +1,17 @@
 import { localStorageAdapter, type EditableContent, type StorageAdapter } from "./storage.js";
 
-type InitOptions = {
+export type ErrorInfo = { type: "load" } | { type: "save"; id: string; value: unknown };
+
+export type InitOptions = {
   password?: string;
   storageKey?: string;
   sessionKey?: string;
   storageAdapter?: StorageAdapter;
   authorize?: (password: string) => Promise<boolean> | boolean;
+  /** Called after a value was persisted by the storage adapter. */
+  onSave?: (id: string, value: unknown) => void;
+  /** Called when loading or saving fails. Defaults to console.error. */
+  onError?: (error: unknown, info: ErrorInfo) => void;
 };
 
 type Listener = () => void;
@@ -41,6 +47,8 @@ export function createEditable(): EditableInstance {
     sessionKey: "__editable_session__",
     storageAdapter: undefined as StorageAdapter | undefined,
     authorize: undefined as InitOptions["authorize"],
+    onSave: undefined as InitOptions["onSave"],
+    onError: undefined as InitOptions["onError"],
   };
   let content: EditableContent = {};
   let loaded = false;
@@ -53,17 +61,23 @@ export function createEditable(): EditableInstance {
   const adapter = () => config.storageAdapter ?? localStorageAdapter(config.storageKey);
   const notify = () => listeners.forEach((listener) => listener());
 
+  const reportError = (error: unknown, info: ErrorInfo) => {
+    if (config.onError) config.onError(error, info);
+    else console.error(`[click2edit] ${info.type} failed`, error);
+  };
+
+  // Never rejects: failures go to onError and leave `loaded` false, so the
+  // next load() retries and saveValue() refuses to overwrite unknown content.
   const load = async () => {
     if (loaded) return;
     if (loadingPromise) return loadingPromise;
-    loadingPromise = Promise.resolve(adapter().load())
+    loadingPromise = Promise.resolve()
+      .then(() => adapter().load())
       .then((next) => {
         content = next || {};
         loaded = true;
       })
-      .catch(() => {
-        loaded = true;
-      })
+      .catch((error) => reportError(error, { type: "load" }))
       .finally(() => {
         loadingPromise = null;
         notify();
@@ -77,11 +91,31 @@ export function createEditable(): EditableInstance {
     else sessionStorage.removeItem(config.sessionKey);
   };
 
+  // Optimistic: the new value renders immediately and is rolled back if the
+  // adapter rejects. Rejects with the adapter error after reporting it.
   const saveValue = async <T,>(id: string, next: T) => {
     await load();
+    if (!loaded) {
+      const error = new Error("Content failed to load; refusing to save over it");
+      reportError(error, { type: "save", id, value: next });
+      throw error;
+    }
+    const hadPrevious = Object.prototype.hasOwnProperty.call(content, id);
+    const previous = content[id];
     content = { ...content, [id]: next };
     notify();
-    await Promise.resolve(adapter().save(content)).catch(() => {});
+    try {
+      await adapter().save(content);
+    } catch (error) {
+      if (content[id] === next) {
+        const { [id]: _, ...rest } = content;
+        content = hadPrevious ? { ...rest, [id]: previous } : rest;
+        notify();
+      }
+      reportError(error, { type: "save", id, value: next });
+      throw error;
+    }
+    config.onSave?.(id, next);
   };
 
   const getValue = <T,>(id: string, defaultValue: T): T =>
@@ -120,6 +154,8 @@ export function createEditable(): EditableInstance {
       done = true;
       try {
         if (commit) await save(field.value);
+      } catch {
+        // Already reported through onError by saveValue.
       } finally {
         openNodes.delete(node);
         renderMountedRoots();

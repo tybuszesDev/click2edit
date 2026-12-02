@@ -238,3 +238,64 @@ describe("mount", () => {
     expect($("h1").querySelector("input")).toBeNull();
   });
 });
+
+describe("errors", () => {
+  const failingSetup = async (adapter: StorageAdapter) => {
+    document.body.innerHTML = html;
+    sessionStorage.setItem("__editable_session__", "1");
+    const editor = createEditable();
+    const onSave = vi.fn();
+    const onError = vi.fn();
+    editor.init({ storageAdapter: adapter, onSave, onError });
+    cleanups.push(editor.mount(document.body));
+    await flush();
+    return { editor, onSave, onError, $: (selector: string) => document.querySelector(selector) as HTMLElement };
+  };
+
+  it("calls onSave after a successful save", async () => {
+    const { editor, onSave } = await failingSetup(memoryAdapter().adapter);
+    await editor.saveValue("title", "Saved");
+    expect(onSave).toHaveBeenCalledWith("title", "Saved");
+  });
+
+  it("rolls back, reports and rejects when the adapter fails to save", async () => {
+    const failure = new Error("offline");
+    const adapter: StorageAdapter = { load: () => ({ title: "Stored" }), save: () => Promise.reject(failure) };
+    const { editor, onSave, onError, $ } = await failingSetup(adapter);
+
+    await expect(editor.saveValue("title", "Lost")).rejects.toBe(failure);
+    expect(onError).toHaveBeenCalledWith(failure, { type: "save", id: "title", value: "Lost" });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(editor.getValue("title", "")).toBe("Stored");
+    expect($("h1").textContent).toBe("Stored");
+  });
+
+  it("rolls back a field that had no stored value to its default", async () => {
+    const adapter: StorageAdapter = { load: () => ({}), save: () => Promise.reject(new Error("offline")) };
+    const { $ } = await failingSetup(adapter);
+    $("h1").click();
+    const input = $("h1 input") as HTMLInputElement;
+    input.value = "Lost";
+    key(input, "Enter");
+    await flush();
+    expect($("h1").textContent).toBe("Hello");
+  });
+
+  it("refuses to save when content failed to load, so remote data is not overwritten", async () => {
+    const save = vi.fn();
+    const adapter: StorageAdapter = { load: () => Promise.reject(new Error("500")), save };
+    const { editor, onError } = await failingSetup(adapter);
+
+    expect(onError).toHaveBeenCalledWith(expect.any(Error), { type: "load" });
+    await expect(editor.saveValue("title", "X")).rejects.toThrow(/failed to load/);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("logs to console.error when no onError is given", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const editor = createEditable();
+    editor.init({ storageAdapter: { load: () => Promise.reject(new Error("boom")), save: () => {} } });
+    await flush();
+    expect(log).toHaveBeenCalledWith("[click2edit] load failed", expect.any(Error));
+  });
+});
