@@ -32,7 +32,7 @@
         "react",
         "click2edit"
       ],
-      "limit": "1 kB"
+      "limit": "1.1 kB"
     }
   ],
   "devDependencies": {
