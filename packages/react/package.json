@@ -1,6 +1,6 @@
 {
   "name": "click2edit-react",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "React components for click2edit: <Editable>, <EditableList> and <EditableProvider>.",
   "type": "module",
   "main": "./dist/index.js",
@@ -46,7 +46,7 @@
     "directory": "packages/react"
   },
   "peerDependencies": {
-    "click2edit": "^0.2.1",
+    "click2edit": "^0.3.0",
     "react": ">=18"
   }
 }
