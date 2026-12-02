@@ -7,6 +7,8 @@
 
 Click any text on your site, edit it, done. No CMS, no admin panel.
 
+![click2edit demo: unlock edit mode, change a headline and a list in place, and see the saved content](https://raw.githubusercontent.com/tybuszesDev/click2edit/main/docs/demo.gif)
+
 **[Live demo](https://tybuszesdev.github.io/click2edit/)**: press `Ctrl/Cmd + Shift + E`; any password works. Switch to **Developer** view to set limits on the example fields.
 
 - ~2 kB, zero dependencies, framework-agnostic (plain HTML attributes)
