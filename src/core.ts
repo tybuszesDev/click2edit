@@ -1,6 +1,6 @@
 import { type EditableContent, localStorageAdapter, type StorageAdapter } from "./storage.js";
 
-export type ErrorInfo = { type: "load" } | { type: "save"; id: string; value: unknown };
+export type ErrorInfo = { type: "load" } | { type: "auth" } | { type: "save"; id: string; value: unknown };
 
 export type InitOptions = {
   password?: string;
@@ -8,6 +8,11 @@ export type InitOptions = {
   sessionKey?: string;
   storageAdapter?: StorageAdapter;
   authorize?: (password: string) => Promise<boolean> | boolean;
+  /**
+   * Asks for the password when edit mode is turned on, e.g. with your own modal.
+   * Return null or "" to cancel. Default: window.prompt.
+   */
+  promptPassword?: () => Promise<string | null | undefined> | string | null | undefined;
   /** Called after a value was persisted by the storage adapter. */
   onSave?: (id: string, value: unknown) => void;
   /** Called when loading or saving fails. Defaults to console.error. */
@@ -30,7 +35,8 @@ export type EditableInstance = {
   init: (options: InitOptions) => void;
   subscribe: (listener: Listener) => () => void;
   isEditing: () => boolean;
-  toggleEdit: () => void;
+  /** Resolves to the new edit state; turning it on asks for the password. */
+  toggleEdit: () => Promise<boolean>;
   getValue: <T>(id: string, defaultValue: T) => T;
   saveValue: <T>(id: string, next: T) => Promise<void>;
   mount: (root?: ParentNode) => () => void;
@@ -50,6 +56,7 @@ export function createEditable(options?: InitOptions): EditableInstance {
     sessionKey: "__editable_session__",
     storageAdapter: undefined as StorageAdapter | undefined,
     authorize: undefined as InitOptions["authorize"],
+    promptPassword: undefined as InitOptions["promptPassword"],
     onSave: undefined as InitOptions["onSave"],
     onError: undefined as InitOptions["onError"],
     hotkey: true,
@@ -63,6 +70,7 @@ export function createEditable(options?: InitOptions): EditableInstance {
   const unmounts = new Set<() => void>();
   const openNodes = new Set<HTMLElement>();
   let removeHotkey: (() => void) | null = null;
+  let authorizing: Promise<boolean> | null = null;
 
   const adapter = () => config.storageAdapter ?? localStorageAdapter(config.storageKey);
   const notify = () => {
@@ -309,29 +317,38 @@ export function createEditable(options?: InitOptions): EditableInstance {
     return () => listeners.delete(listener);
   };
 
-  const toggleEdit = () => {
-    if (!isBrowser()) return;
-    if (!editing) {
-      const attemptEnable = async () => {
-        const entered = window.prompt("Editable password:") || "";
-        if (!entered) return;
-        if (config.authorize) {
-          const ok = await Promise.resolve(config.authorize(entered)).catch(() => false);
-          if (!ok) return;
-        } else {
-          const ok = !config.password || entered === config.password;
-          if (!ok) return;
-        }
-        editing = true;
-        persistSession();
-        notify();
-      };
-      void attemptEnable();
-      return;
-    }
-    editing = !editing;
+  const setEditing = (next: boolean) => {
+    editing = next;
     persistSession();
     notify();
+  };
+
+  const enableEditing = async () => {
+    const ask = config.promptPassword ?? (() => window.prompt("Editable password:"));
+    try {
+      const entered = (await ask()) || "";
+      if (!entered) return false;
+      const { authorize, password } = config;
+      const ok = authorize ? await authorize(entered) : !password || entered === password;
+      if (ok) setEditing(true);
+      return ok;
+    } catch (error) {
+      reportError(error, { type: "auth" });
+      return false;
+    }
+  };
+
+  // Concurrent calls while the password prompt is open share one attempt.
+  const toggleEdit = async () => {
+    if (!isBrowser()) return false;
+    if (editing) {
+      setEditing(false);
+      return false;
+    }
+    authorizing ??= enableEditing().finally(() => {
+      authorizing = null;
+    });
+    return authorizing;
   };
 
   // Attached lazily by init()/mount() and removed by destroy(), so importing

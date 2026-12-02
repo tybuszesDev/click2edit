@@ -233,6 +233,44 @@ describe("edit mode", () => {
     expect(editor.isEditing()).toBe(true);
   });
 
+  it("uses promptPassword instead of window.prompt", async () => {
+    const prompt = vi.fn();
+    vi.stubGlobal("prompt", prompt);
+    const promptPassword = vi.fn(async () => "secret");
+    const editor = make({ password: "secret", promptPassword, storageAdapter: memoryAdapter().adapter });
+
+    await expect(editor.toggleEdit()).resolves.toBe(true);
+    expect(promptPassword).toHaveBeenCalledTimes(1);
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it("stays off when the prompt is cancelled", async () => {
+    const editor = make({ promptPassword: () => null, storageAdapter: memoryAdapter().adapter });
+    await expect(editor.toggleEdit()).resolves.toBe(false);
+    expect(editor.isEditing()).toBe(false);
+  });
+
+  it("shares one prompt between concurrent toggles", async () => {
+    const promptPassword = vi.fn(async () => "pw");
+    const editor = make({ promptPassword, storageAdapter: memoryAdapter().adapter });
+    await Promise.all([editor.toggleEdit(), editor.toggleEdit()]);
+    expect(promptPassword).toHaveBeenCalledTimes(1);
+    expect(editor.isEditing()).toBe(true);
+  });
+
+  it("reports authorize() failures as auth errors", async () => {
+    const onError = vi.fn();
+    const failure = new Error("network");
+    const editor = make({
+      promptPassword: () => "pw",
+      authorize: () => Promise.reject(failure),
+      onError,
+      storageAdapter: memoryAdapter().adapter,
+    });
+    await expect(editor.toggleEdit()).resolves.toBe(false);
+    expect(onError).toHaveBeenCalledWith(failure, { type: "auth" });
+  });
+
   it("restores edit mode from sessionStorage", async () => {
     const { editor } = await setup();
     expect(editor.isEditing()).toBe(true);
