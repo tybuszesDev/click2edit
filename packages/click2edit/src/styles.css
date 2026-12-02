@@ -6,6 +6,7 @@
  *   --c2e-accent     outline / focus color
  *   --c2e-highlight  background on hover / focus
  *   --c2e-radius     corner radius
+ *   --c2e-invalid    border / outline of an editor whose value breaks a limit
  *
  * All selectors use :where() (zero specificity), so your own CSS always wins.
  */
@@ -40,6 +41,11 @@
   border: 1px solid var(--c2e-accent, #3b82f6);
   border-radius: var(--c2e-radius, 6px);
   outline: 3px solid color-mix(in srgb, var(--c2e-accent, #3b82f6) 25%, transparent);
+}
+
+:where(.c2e-input[aria-invalid="true"]) {
+  border-color: var(--c2e-invalid, #dc2626);
+  outline-color: color-mix(in srgb, var(--c2e-invalid, #dc2626) 25%, transparent);
 }
 
 :where(textarea.c2e-input) {

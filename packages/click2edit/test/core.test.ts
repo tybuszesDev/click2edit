@@ -30,8 +30,8 @@ const make = (options?: Parameters<typeof createEditable>[0]) => {
   return editor;
 };
 
-const setup = async (initial: EditableContent = {}, { editing = true } = {}) => {
-  document.body.innerHTML = html;
+const setup = async (initial: EditableContent = {}, { editing = true, markup = html } = {}) => {
+  document.body.innerHTML = markup;
   if (editing) sessionStorage.setItem("__editable_session__", "1");
   const store = memoryAdapter(initial);
   const editor = make();
@@ -225,6 +225,142 @@ describe("list editor (cancel)", () => {
 
     expect(store.save).not.toHaveBeenCalled();
     expect(Array.from(document.querySelectorAll("li"), (li) => li.textContent)).toEqual(["A", "B"]);
+  });
+});
+
+describe("limits", () => {
+  const limited = `
+    <p data-editable="price" data-editable-pattern=".*\\d.*" data-editable-maxlength="12" data-editable-required>$12</p>
+    <p data-editable="count" data-editable-type="number" data-editable-min="0">3</p>
+    <ul data-editable-list="tags" data-editable-maxitems="2" data-editable-maxlength="5"><li>A</li></ul>
+  `;
+  const limitedSetup = (initial: EditableContent = {}) => setup(initial, { markup: limited });
+  const type = (field: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+    field.value = value;
+    field.dispatchEvent(new Event("input"));
+  };
+
+  it("copies data-editable-* limits onto the input", async () => {
+    const { $ } = await limitedSetup();
+    $("[data-editable=price]").click();
+    const input = $<HTMLInputElement>("[data-editable=price] input");
+    expect(input.getAttribute("pattern")).toBe(".*\\d.*");
+    expect(input.maxLength).toBe(12);
+    expect(input.required).toBe(true);
+
+    $("[data-editable=count]").click();
+    const number = $<HTMLInputElement>("[data-editable=count] input");
+    expect(number.type).toBe("number");
+    expect(number.min).toBe("0");
+    expect(number.value).toBe("3");
+  });
+
+  it("keeps an invalid value open on Enter, shows the browser message and does not save", async () => {
+    const { $, store } = await limitedSetup();
+    const field = $("[data-editable=price]");
+    field.click();
+    const input = $<HTMLInputElement>("[data-editable=price] input");
+    const report = vi.spyOn(input, "reportValidity");
+    input.value = "free";
+    key(input, "Enter");
+    await flush();
+
+    expect(store.save).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(field.querySelector("input")).toBe(input);
+    expect(input.value).toBe("free");
+    expect(field.hasAttribute("data-c2e-invalid")).toBe(true);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("keeps an invalid value open on blur without pulling focus back, and Escape cancels", async () => {
+    const { $, store } = await limitedSetup();
+    const field = $("[data-editable=price]");
+    field.click();
+    const input = $<HTMLInputElement>("[data-editable=price] input");
+    const report = vi.spyOn(input, "reportValidity");
+    input.value = "";
+    input.dispatchEvent(new Event("blur"));
+    await flush();
+
+    expect(report).not.toHaveBeenCalled();
+    expect(field.querySelector("input")).toBe(input);
+    expect(field.hasAttribute("data-c2e-invalid")).toBe(true);
+
+    key(input, "Escape");
+    await flush();
+    expect(store.save).not.toHaveBeenCalled();
+    expect(field.textContent).toBe("$12");
+    expect(field.hasAttribute("data-c2e-invalid")).toBe(false);
+  });
+
+  it("clears the invalid mark once the value is fixed, then saves", async () => {
+    const { $, store } = await limitedSetup();
+    const field = $("[data-editable=price]");
+    field.click();
+    const input = $<HTMLInputElement>("[data-editable=price] input");
+    input.value = "free";
+    key(input, "Enter");
+    type(input, "$15");
+
+    expect(field.hasAttribute("data-c2e-invalid")).toBe(false);
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+
+    key(input, "Enter");
+    await flush();
+    expect(store.data()).toEqual({ price: "$15" });
+  });
+
+  it("limits list items and characters per item", async () => {
+    const { $, store } = await limitedSetup();
+    const list = $("ul");
+    list.click();
+    const textarea = $<HTMLTextAreaElement>("ul textarea");
+    // On lists, maxlength is per item: it is not copied onto the textarea.
+    expect(textarea.hasAttribute("maxlength")).toBe(false);
+
+    type(textarea, "A\nB\nC");
+    textarea.dispatchEvent(new Event("blur"));
+    await flush();
+    expect(store.save).not.toHaveBeenCalled();
+    expect(textarea.validationMessage).toBe("Max 2 items");
+
+    type(textarea, "A\nToo long");
+    textarea.dispatchEvent(new Event("blur"));
+    await flush();
+    expect(store.save).not.toHaveBeenCalled();
+    expect(textarea.validationMessage).toBe("Max 5 characters per item");
+
+    type(textarea, "A\nB");
+    textarea.dispatchEvent(new Event("blur"));
+    await flush();
+    expect(store.data()).toEqual({ tags: ["A", "B"] });
+  });
+
+  it("saves a valid open editor when edit mode is turned off", async () => {
+    const { $, editor, store } = await limitedSetup();
+    $("[data-editable=price]").click();
+    $<HTMLInputElement>("[data-editable=price] input").value = "$20";
+    await editor.toggleEdit();
+    await flush();
+
+    expect(store.data()).toEqual({ price: "$20" });
+    expect($("[data-editable=price]").querySelector("input")).toBeNull();
+  });
+
+  it("drops an invalid open editor when edit mode is turned off", async () => {
+    const { $, editor, store } = await limitedSetup();
+    const field = $("[data-editable=price]");
+    field.click();
+    const input = $<HTMLInputElement>("[data-editable=price] input");
+    input.value = "free";
+    key(input, "Enter");
+    await editor.toggleEdit();
+    await flush();
+
+    expect(store.save).not.toHaveBeenCalled();
+    expect(field.textContent).toBe("$12");
+    expect(field.hasAttribute("data-c2e-invalid")).toBe(false);
   });
 });
 
