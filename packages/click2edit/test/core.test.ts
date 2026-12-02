@@ -154,6 +154,38 @@ describe("inline editor", () => {
     expect($("p textarea")).not.toBeNull();
   });
 
+  it("does not save a field that was opened and left unchanged", async () => {
+    const { $, store } = await setup();
+    $("h1").click();
+    $<HTMLInputElement>("h1 input").dispatchEvent(new Event("blur"));
+    await flush();
+
+    expect(store.save).not.toHaveBeenCalled();
+    expect($("h1").textContent).toBe("Hello");
+  });
+
+  it("uses page text without source indentation as the default", async () => {
+    document.body.innerHTML = `
+      <p data-editable="intro">
+        Fresh bread
+        every morning.
+      </p>`;
+    sessionStorage.setItem("__editable_session__", "1");
+    const store = memoryAdapter();
+    make({ storageAdapter: store.adapter }).mount(document.body);
+    await flush();
+    const p = document.querySelector("p") as HTMLElement;
+    expect(p.textContent).toBe("Fresh bread every morning.");
+
+    p.click();
+    const input = p.querySelector("input") as HTMLInputElement;
+    expect(input.value).toBe("Fresh bread every morning.");
+    key(input, "Escape");
+    await flush();
+    expect(p.textContent).toBe("Fresh bread every morning.");
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
   it("uses a textarea for multiline fields and does not commit on Enter", async () => {
     const { $, store } = await setup();
     $("p").click();
@@ -375,6 +407,7 @@ describe("styling hooks", () => {
     $("h1").click();
     const input = $("h1 input") as HTMLInputElement;
     expect(input.className).toBe("c2e-input");
+    input.value = "Changed";
     key(input, "Enter");
     await flush();
     expect($("h1").hasAttribute("data-c2e-saving")).toBe(true);

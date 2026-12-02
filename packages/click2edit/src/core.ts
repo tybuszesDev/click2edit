@@ -136,6 +136,18 @@ export function createEditable(options?: InitOptions): EditableInstance {
 
   const getValue = <T>(id: string, defaultValue: T): T => (content[id] as T | undefined) ?? defaultValue;
 
+  // Text taken from the page carries the HTML source's indentation and line breaks.
+  // Collapse it the way the browser renders it.
+  const pageText = (node: Element) => (node.textContent || "").replace(/\s+/g, " ").trim();
+
+  // A field's default is read once, before any value or editor replaces its text.
+  const pageDefaults = new WeakMap<HTMLElement, string>();
+  const defaultOf = (node: HTMLElement) => {
+    if (node.dataset.editableDefault) return node.dataset.editableDefault;
+    if (!pageDefaults.has(node)) pageDefaults.set(node, pageText(node));
+    return pageDefaults.get(node) ?? "";
+  };
+
   // Styling hooks: [data-c2e-editing] on fields in edit mode (see styles.css).
   const markField = (node: HTMLElement) => {
     node.toggleAttribute("data-c2e-editing", editing);
@@ -152,13 +164,15 @@ export function createEditable(options?: InitOptions): EditableInstance {
     save: (raw: string) => Promise<void>,
   ) => {
     let done = false;
+    const initial = field.value;
     openNodes.add(node);
     // Keyboard exits return focus to the field so keyboard users keep their place.
     const finish = async (commit: boolean, refocus = false) => {
       if (done) return;
       done = true;
       try {
-        if (commit) {
+        // An unchanged field is not saved, so page defaults never get frozen into storage.
+        if (commit && field.value !== initial) {
           node.toggleAttribute("data-c2e-saving", true);
           await save(field.value);
         }
@@ -183,7 +197,7 @@ export function createEditable(options?: InitOptions): EditableInstance {
   };
 
   const openInlineEditor = (node: HTMLElement, id: string, multiline: boolean) => {
-    const initial = getValue<string>(id, node.dataset.editableValue || node.textContent || "");
+    const initial = getValue<string>(id, defaultOf(node));
     const input = document.createElement(multiline ? "textarea" : "input");
     input.className = "c2e-input";
     input.value = initial;
@@ -197,11 +211,7 @@ export function createEditable(options?: InitOptions): EditableInstance {
 
   const openListEditor = (node: HTMLElement, id: string) => {
     const items = getValue<string[]>(id, []);
-    const draft = items.length
-      ? items.join("\n")
-      : Array.from(node.querySelectorAll("li"))
-          .map((x) => x.textContent || "")
-          .join("\n");
+    const draft = items.length ? items.join("\n") : Array.from(node.querySelectorAll("li")).map(pageText).join("\n");
     const textarea = document.createElement("textarea");
     textarea.className = "c2e-input";
     textarea.value = draft;
@@ -217,7 +227,7 @@ export function createEditable(options?: InitOptions): EditableInstance {
       root.querySelectorAll<HTMLElement>("[data-editable]").forEach((node) => {
         if (openNodes.has(node)) return;
         const id = node.dataset.editable || "";
-        const fallback = node.dataset.editableDefault || node.textContent || "";
+        const fallback = defaultOf(node);
         const value = getValue<string>(id, fallback);
         node.textContent = value;
         markField(node);

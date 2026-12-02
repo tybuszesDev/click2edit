@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Defaults read from page text no longer include the HTML source's indentation and line breaks.
+- Closing an editor without changes no longer saves, so page defaults are not copied into storage. Applies to `click2edit-react` too.
+- Fields without `data-editable-default` keep their text after Esc.
+
 ## 0.3.0 (2026-12-02)
 
 ### Breaking
