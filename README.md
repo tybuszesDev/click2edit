@@ -1,15 +1,18 @@
 # click2edit
 
-[![npm version](https://img.shields.io/npm/v/click2edit.svg)](https://www.npmjs.com/package/click2edit)
-[![npm downloads](https://img.shields.io/npm/dm/click2edit.svg)](https://www.npmjs.com/package/click2edit)
+[![npm](https://img.shields.io/npm/v/click2edit.svg)](https://www.npmjs.com/package/click2edit)
+[![CI](https://github.com/tybuszesDev/click2edit/actions/workflows/ci.yml/badge.svg)](https://github.com/tybuszesDev/click2edit/actions/workflows/ci.yml)
+[![size](https://img.shields.io/bundlephobia/minzip/click2edit)](https://bundlephobia.com/package/click2edit)
 [![license](https://img.shields.io/npm/l/click2edit.svg)](./LICENSE)
 
-Lightweight inline content editing for small websites:
-- `click2edit` -> framework-agnostic vanilla core
-- `click2edit/react` -> optional React adapter
-- `click2edit/server` -> tiny Node server for global persistence (optional)
+Click any text on your site, edit it, done. No CMS, no admin panel.
 
-No admin panel. No CMS requirement. Pluggable storage.
+**[Live demo](https://tybuszesdev.github.io/click2edit/)**: press `Ctrl/Cmd + Shift + E`; any password works.
+
+- ~1.7 kB, zero dependencies, framework-agnostic (plain HTML attributes)
+- Pluggable storage: `localStorage`, any HTTP API, or your own adapter
+- Server-side password check; a tiny Node server and a Vercel handler are included
+- Keyboard accessible; content is always rendered as text, never as HTML
 
 ## Install
 
@@ -17,250 +20,82 @@ No admin panel. No CMS requirement. Pluggable storage.
 npm i click2edit
 ```
 
-## What You Get
-
-- Click-to-edit text and list fields
-- Edit mode protected by password (server-side auth supported)
-- Keyboard toggle: `Cmd/Ctrl + Shift + E`
-- Save on blur, cancel with `Esc`
-- Storage adapters:
-  - local (`localStorage`)
-  - HTTP API
-  - Vercel API route helper
-  - custom adapter
-
-## Core API (Vanilla / Any JS Stack)
-
-```ts
-import { editable, vercelAdapter, vercelPasswordAuth } from "click2edit";
-
-editable.init({
-  authorize: vercelPasswordAuth({ endpoint: "/api/editable" }),
-  sessionKey: "__editable_session__",
-  storageAdapter: vercelAdapter({
-    endpoint: "/api/editable",
-  }),
-});
-
-const unmount = editable.mount(document);
-// unmount() when needed
-```
-
-### Vanilla Markup
+## Usage
 
 ```html
-<h2 data-editable="pricing.basic" data-editable-default="199 zl">199 zl</h2>
-
-<p
-  data-editable="hero.description"
-  data-editable-default="Fast edits without CMS"
-  data-editable-multiline="true"
->
-  Fast edits without CMS
-</p>
-
-<ul data-editable-list="pricing.features" data-editable-default="SEO|Hosting|Support">
-  <li>SEO</li>
-  <li>Hosting</li>
-  <li>Support</li>
-</ul>
+<h1 data-editable="hero.title">Hello</h1>
+<p data-editable="hero.text" data-editable-multiline="true">Some text</p>
+<ul data-editable-list="features" data-editable-default="Fast|Tiny"></ul>
 ```
-
-## React Adapter
-
-```tsx
-import { editable, vercelAdapter, vercelPasswordAuth } from "click2edit";
-import { EditableProvider, Editable, EditableList } from "click2edit/react";
-
-editable.init({
-  authorize: vercelPasswordAuth({ endpoint: "/api/editable" }),
-  storageAdapter: vercelAdapter({
-    endpoint: "/api/editable",
-  }),
-});
-
-export function App() {
-  return (
-    <EditableProvider>
-      <Editable id="pricing.basic" defaultValue="199 zl" />
-      <Editable
-        id="hero.description"
-        defaultValue="Fast edits without CMS"
-        multiline
-      />
-      <EditableList
-        id="pricing.features"
-        defaultValue={["SEO", "Hosting", "Support"]}
-      />
-    </EditableProvider>
-  );
-}
-```
-
-## Storage Adapters
-
-```ts
-import {
-  localStorageAdapter,
-  httpAdapter,
-  vercelAdapter,
-  httpPasswordAuth,
-  vercelPasswordAuth,
-  type StorageAdapter,
-} from "click2edit";
-
-const local = localStorageAdapter("__editable_content__");
-const http = httpAdapter({ url: "https://example.com/api/editable", password: "secret123" });
-const vercel = vercelAdapter({ endpoint: "/api/editable" });
-const auth = httpPasswordAuth({ url: "https://example.com/api/editable" });
-const vercelAuth = vercelPasswordAuth({ endpoint: "/api/editable" });
-
-const custom: StorageAdapter = {
-  async load() { return {}; },
-  async save(content) { /* your backend save */ },
-};
-```
-
-### `editable.init(...)` Options
-
-- `password?: string` -> client-side fallback password (visible in frontend bundle)
-- `authorize?: (password) => Promise<boolean> | boolean` -> preferred server-side auth
-- `storageKey?: string` -> local adapter key fallback
-- `sessionKey?: string` -> sessionStorage key for edit mode
-- `storageAdapter?: StorageAdapter` -> custom source of truth
-
-## Optional Node Server (`click2edit/server`)
 
 ```js
-import { createEditableServer } from "click2edit/server";
+// Backend: e.g. the Vercel handler from "Storage backends" below.
+import { createEditable, httpAdapter, httpPasswordAuth } from "click2edit";
+import "click2edit/styles.css"; // optional default look
 
-createEditableServer({
-  port: 3001,
-  endpoint: "/__editable",
-  password: "secret123",
-  filePath: "editable-content.json",
-  corsOrigin: "*",
-}).start();
-```
-
-Then use:
-
-```ts
-import { editable, httpAdapter } from "click2edit";
-
-editable.init({
-  password: "secret123",
-  storageAdapter: httpAdapter({
-    url: "http://localhost:3001/__editable",
-    password: "secret123",
-  }),
+const editor = createEditable({
+  storageAdapter: httpAdapter({ url: "/api/editable" }),
+  authorize: httpPasswordAuth({ url: "/api/editable" }),
+  onError: (error, info) => alert(`Could not ${info.type}`),
 });
+
+editor.mount(document);
 ```
 
-## Vercel Global Setup
+Press `Ctrl/Cmd + Shift + E` (or call `editor.toggleEdit()`) and enter the password. Click a field to edit it: Enter or click away saves, Esc cancels.
 
-Frontend:
-- use `vercelAdapter({ endpoint: "/api/editable" })`
-- set `authorize: vercelPasswordAuth({ endpoint: "/api/editable" })`
+## Options
 
-Backend:
-- `api/editable.ts` in this repo
+| Option | Description |
+| --- | --- |
+| `storageAdapter` | Where content lives. Default: `localStorageAdapter()`. |
+| `authorize(password)` | Server-side password check. Recommended. |
+| `password` | Client-side password. Visible in your bundle: demos only. |
+| `promptPassword()` | Your own password UI instead of `window.prompt`. |
+| `onSave(id, value)` / `onError(error, info)` | Save and load/auth/save failure hooks. Failed saves are rolled back. |
+| `hotkey` | `false` disables `Ctrl/Cmd + Shift + E`. |
 
-Required env on Vercel:
-- `EDITABLE_PASSWORD`
-- `click2edit_READ_WRITE_TOKEN` or `BLOB_READ_WRITE_TOKEN`
-- (optional) `EDITABLE_SESSION_SECRET`
+`editor.destroy()` removes every listener. Importing the package has no side effects.
 
-## Local Demo
+## Styling
+
+Fields in edit mode get `[data-c2e-editing]`, fields being saved get `[data-c2e-saving]`, and inputs get `.c2e-input`. Use `click2edit/styles.css` and theme it with `--c2e-accent`, `--c2e-highlight` and `--c2e-radius`, or write your own CSS.
+
+## Storage backends
+
+- **Node:** `click2edit/server` stores content in a JSON file. It includes a password check, a rate limit and a body size limit. It checks the `x-editable-password` header, so pair it with `httpAdapter({ url, password })`. That password ships in your client bundle, so use this for local or internal sites.
+
+  ```js
+  import { createEditableServer } from "click2edit/server";
+  createEditableServer({ password: process.env.EDITABLE_PASSWORD, corsOrigin: "https://my-site.com" }).start();
+  ```
+
+- **Vercel:** copy [`api/editable.ts`](./api/editable.ts) and set `EDITABLE_PASSWORD`, `EDITABLE_SESSION_SECRET` and `BLOB_READ_WRITE_TOKEN`. Use `vercelAdapter()` and `vercelPasswordAuth()` on the client.
+- **Custom:** implement `{ load(): content, save(content) }`. Either method can be async.
+
+## React
+
+Install [`click2edit-react`](./packages/react) only if you need components. The core stays React-free.
+
+```bash
+npm i click2edit click2edit-react
+```
+
+## Security
+
+The password unlocks the editing UI, but your backend decides who can save. Use `authorize` with a server check. This tool is for marketing copy, not sensitive data: it has no user accounts or roles.
+
+## Development
 
 ```bash
 npm install
-npm run demo
+npm test          # Vitest + happy-dom
+npm run lint      # Biome
+npm run demo      # http://localhost:5173
 ```
 
-Pages:
-- React demo: `http://localhost:5173/`
-- Vanilla demo: `http://localhost:5173/vanilla.html`
+The repo is an npm workspace: [`packages/click2edit`](./packages/click2edit) (core) and [`packages/react`](./packages/react) (adapter). See [CHANGELOG.md](./CHANGELOG.md).
 
-Demo password:
-- local pure Vite mode: any password (dev fallback)
-- deployed mode: value from backend env `EDITABLE_PASSWORD`
+## License
 
-## QA Checklist Before Release
-
-1) Build package:
-
-```bash
-npm run build
-```
-
-2) Open demo pages and verify:
-- React demo: `http://localhost:5173/`
-- Vanilla demo: `http://localhost:5173/vanilla.html`
-- toggle edit mode, edit text/list, blur save, `Esc` cancel
-- refresh page and verify persisted values
-
-3) If using global mode, verify API:
-
-```bash
-curl -i https://your-app.vercel.app/api/editable -H "x-editable-password: <password>"
-curl -i -X PUT https://your-app.vercel.app/api/editable \
-  -H "content-type: application/json" \
-  -H "x-editable-password: <password>" \
-  -d '{"pricing.basic":"299 zl"}'
-```
-
-## Build / Publish
-
-```bash
-npm run build
-npm publish --access public
-```
-
-## Release Flow (Git + npm)
-
-```bash
-# 1) review changes
-git status
-
-# 2) stage only project files (recommended explicit list)
-git add src api demo README.md package.json package-lock.json tsconfig.build.json vercel.json server
-
-# 3) commit
-git commit -m "feat: universal core + react adapter + server-side auth"
-
-# 4) push
-git push
-
-# 5) version bump (choose one)
-npm version patch
-# or npm version minor
-
-# 6) publish
-npm publish --access public
-```
-
-After publish:
-- test in a clean sample app (`npm i click2edit@latest`)
-- verify `import { editable } from "click2edit"` and `import { Editable } from "click2edit/react"` both work.
-
-## Troubleshooting
-
-- **Demo fails in old Node runtime**
-  - Use Node `>=18` (recommended `20+`) for modern Vite.
-- **Edits work only locally**
-  - Ensure `storageAdapter` is HTTP/Vercel-based and backend is reachable.
-- **Unauthorized on API**
-  - Verify `EDITABLE_PASSWORD` and request auth flow (`authorize` or legacy header).
-- **Vercel Blob overwrite error**
-  - Ensure API uses `allowOverwrite: true` in `put(...)`.
-
-## Security Notes
-
-This package is intentionally simple:
-- if you use `password` option, it is frontend-visible by design
-- for hidden password use `authorize` with server-side validation
-- no users/roles
-- no encryption
-
-Use for non-sensitive marketing content.
+MIT
