@@ -1,15 +1,33 @@
 import { list, put } from "@vercel/blob";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 const PATHNAME = "click2edit/editable-content.json";
+const MAX_BODY_BYTES = 100 * 1024;
 const resolveBlobToken = () =>
   process.env.BLOB_READ_WRITE_TOKEN || process.env.click2edit_READ_WRITE_TOKEN || "";
 
-const withCors = (res: any) => {
-  res.setHeader("access-control-allow-origin", "*");
-  res.setHeader("access-control-allow-methods", "GET, POST, PUT, OPTIONS");
-  res.setHeader("access-control-allow-headers", "content-type, x-editable-password");
-  res.setHeader("content-type", "application/json; charset=utf-8");
+// Hashing first makes the comparison constant-time regardless of input length.
+const safeEqual = (a: string, b: string) => {
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(a), digest(b));
+};
+
+// Best effort only: serverless instances do not share memory, so this slows
+// down brute force per warm instance. Use a shared store (e.g. KV) for more.
+const MAX_FAILED_ATTEMPTS = 10;
+const FAILED_WINDOW_MS = 15 * 60 * 1000;
+const failures = new Map<string, { count: number; reset: number }>();
+const clientKey = (req: any) =>
+  String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+const isBlocked = (key: string) => {
+  const entry = failures.get(key);
+  return !!entry && entry.reset > Date.now() && entry.count >= MAX_FAILED_ATTEMPTS;
+};
+const recordFailure = (key: string) => {
+  const now = Date.now();
+  const entry = failures.get(key);
+  if (!entry || entry.reset < now) failures.set(key, { count: 1, reset: now + FAILED_WINDOW_MS });
+  else entry.count += 1;
 };
 
 const parseObject = (value: unknown): Record<string, unknown> => {
@@ -68,20 +86,17 @@ const verifySessionToken = (token: string | undefined, secret: string) => {
   }
 };
 
+// Throws on storage errors instead of returning {}: an empty response would
+// let the client save a single field over all existing content.
 const getBlobJson = async (): Promise<Record<string, unknown>> => {
   const token = resolveBlobToken();
   if (!token) return {};
-  try {
-    const { blobs } = await list({ prefix: PATHNAME, limit: 1, token });
-    const blob = blobs.find((item) => item.pathname === PATHNAME) ?? blobs[0];
-    if (!blob) return {};
-    const response = await fetch(blob.url, { cache: "no-store" });
-    if (!response.ok) return {};
-    const data = await response.json();
-    return parseObject(data);
-  } catch {
-    return {};
-  }
+  const { blobs } = await list({ prefix: PATHNAME, limit: 1, token });
+  const blob = blobs.find((item) => item.pathname === PATHNAME);
+  if (!blob) return {};
+  const response = await fetch(blob.url, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Blob fetch failed with HTTP ${response.status}`);
+  return parseObject(await response.json());
 };
 
 const getRequestBody = (req: any): Record<string, unknown> => {
@@ -90,21 +105,28 @@ const getRequestBody = (req: any): Record<string, unknown> => {
 
 export default async function handler(req: any, res: any) {
   try {
-    withCors(res);
+    // Same-origin only: no CORS headers are sent on purpose.
+    res.setHeader("content-type", "application/json; charset=utf-8");
 
-    if (req.method === "OPTIONS") {
-      res.status(200).end(JSON.stringify({ ok: true }));
+    const password = process.env.EDITABLE_PASSWORD || "";
+    const sessionSecret = process.env.EDITABLE_SESSION_SECRET || "";
+    const blobToken = resolveBlobToken();
+    const client = clientKey(req);
+
+    if ((req.method === "POST" || req.method === "PUT") && isBlocked(client)) {
+      res.status(429).end(JSON.stringify({ error: "Too Many Requests" }));
       return;
     }
 
-    const password = process.env.EDITABLE_PASSWORD || "";
-    const sessionSecret = process.env.EDITABLE_SESSION_SECRET || password;
-    const blobToken = resolveBlobToken();
-
     if (req.method === "POST") {
+      if (!sessionSecret) {
+        res.status(500).end(JSON.stringify({ error: "Missing EDITABLE_SESSION_SECRET env variable" }));
+        return;
+      }
       const body = parseBody(req) as { password?: unknown };
       const entered = typeof body.password === "string" ? body.password : "";
-      if (!password || entered !== password) {
+      if (!password || !safeEqual(entered, password)) {
+        recordFailure(client);
         res.status(401).end(JSON.stringify({ error: "Unauthorized" }));
         return;
       }
@@ -130,13 +152,19 @@ export default async function handler(req: any, res: any) {
       }
       const cookies = parseCookies(req.headers.cookie as string | undefined);
       const sessionOk = verifySessionToken(cookies.editable_session, sessionSecret);
-      const headerOk = password && req.headers["x-editable-password"] === password;
+      const header = req.headers["x-editable-password"];
+      const headerOk = !!password && typeof header === "string" && safeEqual(header, password);
       if (!sessionOk && !headerOk) {
+        recordFailure(client);
         res.status(401).end(JSON.stringify({ error: "Unauthorized" }));
         return;
       }
-      const next = getRequestBody(req);
-      await put(PATHNAME, JSON.stringify(next), {
+      const serialized = JSON.stringify(getRequestBody(req));
+      if (Buffer.byteLength(serialized) > MAX_BODY_BYTES) {
+        res.status(413).end(JSON.stringify({ error: "Payload Too Large" }));
+        return;
+      }
+      await put(PATHNAME, serialized, {
         token: blobToken,
         access: "public",
         addRandomSuffix: false,
