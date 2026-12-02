@@ -32,7 +32,7 @@
             <code>data-editable</code> attribute, and whoever knows the password can change them right on the page.
           </p>
           <ul class="facts">
-            <li><strong>1.7 kB</strong> core</li>
+            <li><strong>2 kB</strong> core</li>
             <li><strong>Zero</strong> dependencies</li>
             <li><strong>Any</strong> framework</li>
           </ul>
@@ -69,7 +69,7 @@
                 <span class="bakery-logo">Two Loaves</span>
                 <span class="bakery-nav">Breads &amp; pastries<span>Visit us</span></span>
               </header>
-              <h2 class="bakery-headline" data-editable="bakery.headline">Sourdough, baked before you wake up.</h2>
+              <h2 class="bakery-headline" data-editable="bakery.headline" data-editable-maxlength="60" data-editable-required>Sourdough, baked before you wake up.</h2>
               <p class="bakery-intro" data-editable="bakery.intro" data-editable-multiline="true">
                 A neighborhood bakery on Garden Street. Every loaf is mixed by hand and baked in a wood-fired oven
                 each morning.
@@ -79,7 +79,7 @@
                   <h3>Today's bakes</h3>
                   <ul
                     class="bakery-list"
-                    data-editable-list="bakery.today"
+                    data-editable-list="bakery.today" data-editable-maxitems="6" data-editable-maxlength="30"
                     data-editable-default="Country sourdough|Cardamom buns|Seeded rye|Pain au chocolat"
                   ></ul>
                 </section>
@@ -111,26 +111,26 @@
                 <span class="product-logo">Ledgerly</span>
                 <span class="product-nav">Features<span>Pricing</span><span>Sign in</span></span>
               </header>
-              <h2 class="product-headline" data-editable="product.headline">Send an invoice in under a minute.</h2>
+              <h2 class="product-headline" data-editable="product.headline" data-editable-maxlength="60" data-editable-required>Send an invoice in under a minute.</h2>
               <p class="product-sub" data-editable="product.subhead" data-editable-multiline="true">
                 Ledgerly fills in your client details, tracks who has paid and sends polite reminders, so you can get
                 back to the actual work.
               </p>
-              <a class="product-cta" href="#product"><span data-editable="product.cta">Start a free trial</span></a>
+              <a class="product-cta" href="#product"><span data-editable="product.cta" data-editable-maxlength="24" data-editable-required>Start a free trial</span></a>
               <div class="product-plans">
                 <section class="plan">
                   <h3>Solo</h3>
-                  <p class="plan-price" data-editable="product.solo.price">$0</p>
+                  <p class="plan-price" data-editable="product.solo.price" data-editable-pattern=".*\d.*" data-editable-title="Include the price" data-editable-maxlength="16" data-editable-required>$0</p>
                   <ul
-                    data-editable-list="product.solo.features"
+                    data-editable-list="product.solo.features" data-editable-maxitems="6" data-editable-maxlength="30"
                     data-editable-default="5 invoices a month|Payment reminders|PDF export"
                   ></ul>
                 </section>
                 <section class="plan plan-featured">
                   <h3>Studio</h3>
-                  <p class="plan-price" data-editable="product.studio.price">$12 / month</p>
+                  <p class="plan-price" data-editable="product.studio.price" data-editable-pattern=".*\d.*" data-editable-title="Include the price" data-editable-maxlength="16" data-editable-required>$12 / month</p>
                   <ul
-                    data-editable-list="product.studio.features"
+                    data-editable-list="product.studio.features" data-editable-maxitems="6" data-editable-maxlength="30"
                     data-editable-default="Unlimited invoices|Recurring billing|Your logo and colors|Priority support"
                   ></ul>
                 </section>
@@ -148,7 +148,7 @@
           >
             <article class="site site-portfolio">
               <p class="portfolio-status" data-editable="portfolio.status">Booking new projects from March 2027</p>
-              <h2 class="portfolio-name" data-editable="portfolio.name">Maya Okafor</h2>
+              <h2 class="portfolio-name" data-editable="portfolio.name" data-editable-maxlength="40" data-editable-required>Maya Okafor</h2>
               <p class="portfolio-bio" data-editable="portfolio.bio" data-editable-multiline="true">
                 Illustrator in Lisbon. I draw for magazines, book covers and brands that would rather not look like
                 everyone else.
@@ -157,7 +157,7 @@
                 <section>
                   <h3>What I do</h3>
                   <ul
-                    data-editable-list="portfolio.services"
+                    data-editable-list="portfolio.services" data-editable-maxitems="6" data-editable-maxlength="30"
                     data-editable-default="Editorial illustration|Book covers|Brand characters|Murals"
                   ></ul>
                 </section>
@@ -170,7 +170,7 @@
                 </section>
               </div>
               <p class="portfolio-contact">
-                Write to <span data-editable="portfolio.email">hello@mayaokafor.example</span>
+                Write to <span data-editable="portfolio.email" data-editable-type="email" data-editable-maxlength="60" data-editable-required>hello@mayaokafor.example</span>
               </p>
             </article>
           </div>
@@ -206,7 +206,8 @@
         <div class="setup-grid">
           <div>
             <h3>Mark the text people may edit</h3>
-            <pre class="code"><code>&lt;h1 data-editable="hero.title"&gt;Hello&lt;/h1&gt;
+            <pre class="code"><code>&lt;h1 data-editable="hero.title"
+    data-editable-maxlength="60"&gt;Hello&lt;/h1&gt;
 &lt;p data-editable="hero.text"
    data-editable-multiline="true"&gt;…&lt;/p&gt;
 &lt;ul data-editable-list="hours"&gt;&lt;/ul&gt;</code></pre>

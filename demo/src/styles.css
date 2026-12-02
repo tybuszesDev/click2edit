@@ -18,6 +18,7 @@
   --c2e-accent: var(--graphite);
   --c2e-highlight: rgb(255 227 77 / 0.45);
   --c2e-radius: 2px;
+  --c2e-invalid: var(--error);
 
   color-scheme: light;
 }
@@ -538,6 +539,12 @@ kbd {
   outline: 4px solid rgb(255 227 77 / 0.9);
   outline-offset: 0;
   background: #fffdf0;
+}
+
+/* A value that breaks a field's limit: the editor stays open until it is fixed or Esc is pressed. */
+.c2e-input[aria-invalid="true"] {
+  border-color: var(--c2e-invalid);
+  outline-color: rgb(179 38 30 / 0.25);
 }
 
 /* Example: Two Loaves bakery. Boulangerie blue, friendly heavy serif. */
