@@ -119,3 +119,14 @@ describe("keyboard access", () => {
     expect(document.activeElement).toBe(container.querySelector("h1 > [role=button]"));
   });
 });
+
+describe("styling hooks", () => {
+  it("renders triggers with data-c2e-editing and inputs with c2e-input, no inline styles", async () => {
+    await setup();
+    const trigger = container.querySelector<HTMLElement>("h1 > [role=button]")!;
+    expect(trigger.hasAttribute("data-c2e-editing")).toBe(true);
+    expect(container.querySelector("[style]")).toBeNull();
+    await act(async () => trigger.click());
+    expect(container.querySelector("input")!.className).toBe("c2e-input");
+  });
+});

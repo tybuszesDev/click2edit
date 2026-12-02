@@ -1,0 +1,54 @@
+/*
+ * click2edit default styles (optional).
+ * import "click2edit/styles.css";
+ *
+ * Theme with CSS variables on any ancestor:
+ *   --c2e-accent     outline / focus color
+ *   --c2e-highlight  background on hover / focus
+ *   --c2e-radius     corner radius
+ *
+ * All selectors use :where() (zero specificity), so your own CSS always wins.
+ */
+
+:where([data-c2e-editing]) {
+  cursor: text;
+  border-radius: var(--c2e-radius, 6px);
+  outline: 1px dashed color-mix(in srgb, var(--c2e-accent, #3b82f6) 60%, transparent);
+  outline-offset: 2px;
+  transition:
+    background-color 150ms ease,
+    outline-color 150ms ease;
+}
+
+:where([data-c2e-editing]):hover,
+:where([data-c2e-editing]):focus-visible {
+  background-color: var(--c2e-highlight, rgb(59 130 246 / 0.08));
+  outline: 2px solid var(--c2e-accent, #3b82f6);
+}
+
+:where([data-c2e-saving]) {
+  opacity: 0.6;
+}
+
+:where(.c2e-input) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.25em 0.5em;
+  font: inherit;
+  color: inherit;
+  background: Canvas;
+  border: 1px solid var(--c2e-accent, #3b82f6);
+  border-radius: var(--c2e-radius, 6px);
+  outline: 3px solid color-mix(in srgb, var(--c2e-accent, #3b82f6) 25%, transparent);
+}
+
+:where(textarea.c2e-input) {
+  min-height: 6em;
+  resize: vertical;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-c2e-editing]) {
+    transition: none;
+  }
+}

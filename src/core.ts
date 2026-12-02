@@ -136,25 +136,9 @@ export function createEditable(options?: InitOptions): EditableInstance {
 
   const getValue = <T>(id: string, defaultValue: T): T => (content[id] as T | undefined) ?? defaultValue;
 
-  const applyInlineStyles = (node: HTMLElement) => {
-    node.style.cursor = editing ? "text" : "";
-    node.style.border = editing ? "1px solid rgba(59,130,246,0.35)" : "";
-    node.style.borderRadius = editing ? "8px" : "";
-    node.style.padding = editing ? "2px 6px" : "";
-    node.style.background = editing ? "rgba(59,130,246,0.07)" : "";
-    node.style.transition = "all 160ms ease";
-  };
-
-  const applyListStyles = (node: HTMLElement) => {
-    node.style.cursor = editing ? "text" : "";
-    node.style.border = editing ? "1px solid rgba(59,130,246,0.35)" : "";
-    node.style.borderRadius = editing ? "10px" : "";
-    node.style.padding = editing ? "10px 12px" : "";
-    node.style.background = editing ? "rgba(59,130,246,0.07)" : "";
-    node.style.transition = "all 160ms ease";
-  };
-
-  const setFocusable = (node: HTMLElement) => {
+  // Styling hooks: [data-c2e-editing] on fields in edit mode (see styles.css).
+  const markField = (node: HTMLElement) => {
+    node.toggleAttribute("data-c2e-editing", editing);
     if (editing) node.tabIndex = 0;
     else node.removeAttribute("tabindex");
   };
@@ -174,10 +158,14 @@ export function createEditable(options?: InitOptions): EditableInstance {
       if (done) return;
       done = true;
       try {
-        if (commit) await save(field.value);
+        if (commit) {
+          node.toggleAttribute("data-c2e-saving", true);
+          await save(field.value);
+        }
       } catch {
         // Already reported through onError by saveValue.
       } finally {
+        node.removeAttribute("data-c2e-saving");
         openNodes.delete(node);
         renderMountedRoots();
         if (refocus) node.focus();
@@ -197,15 +185,8 @@ export function createEditable(options?: InitOptions): EditableInstance {
   const openInlineEditor = (node: HTMLElement, id: string, multiline: boolean) => {
     const initial = getValue<string>(id, node.dataset.editableValue || node.textContent || "");
     const input = document.createElement(multiline ? "textarea" : "input");
+    input.className = "c2e-input";
     input.value = initial;
-    input.style.width = "100%";
-    input.style.font = "inherit";
-    input.style.borderRadius = "10px";
-    input.style.border = "1px solid #93c5fd";
-    input.style.padding = "8px 10px";
-    input.style.outline = "none";
-    input.style.boxShadow = "0 0 0 3px rgba(59,130,246,0.12)";
-    if (input instanceof HTMLTextAreaElement) input.style.minHeight = "88px";
 
     bindEditor(node, input, !multiline, (raw) => saveValue(id, raw));
 
@@ -222,15 +203,8 @@ export function createEditable(options?: InitOptions): EditableInstance {
           .map((x) => x.textContent || "")
           .join("\n");
     const textarea = document.createElement("textarea");
+    textarea.className = "c2e-input";
     textarea.value = draft;
-    textarea.style.width = "100%";
-    textarea.style.minHeight = "110px";
-    textarea.style.font = "inherit";
-    textarea.style.borderRadius = "10px";
-    textarea.style.border = "1px solid #93c5fd";
-    textarea.style.padding = "8px 10px";
-    textarea.style.outline = "none";
-    textarea.style.boxShadow = "0 0 0 3px rgba(59,130,246,0.12)";
 
     bindEditor(node, textarea, false, (raw) => saveValue(id, toList(raw)));
 
@@ -246,8 +220,7 @@ export function createEditable(options?: InitOptions): EditableInstance {
         const fallback = node.dataset.editableDefault || node.textContent || "";
         const value = getValue<string>(id, fallback);
         node.textContent = value;
-        applyInlineStyles(node);
-        setFocusable(node);
+        markField(node);
       });
 
       root.querySelectorAll<HTMLElement>("[data-editable-list]").forEach((node) => {
@@ -265,8 +238,7 @@ export function createEditable(options?: InitOptions): EditableInstance {
             return li;
           }),
         );
-        applyListStyles(node);
-        setFocusable(node);
+        markField(node);
       });
     });
   };

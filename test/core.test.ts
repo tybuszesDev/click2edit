@@ -347,11 +347,48 @@ describe("errors", () => {
   });
 });
 
+describe("styling hooks", () => {
+  it("marks fields with data-c2e-editing only in edit mode and sets no inline styles", async () => {
+    const { $, editor } = await setup();
+    expect($("h1").hasAttribute("data-c2e-editing")).toBe(true);
+    expect($("ul").hasAttribute("data-c2e-editing")).toBe(true);
+    expect($("h1").getAttribute("style")).toBeNull();
+    await editor.toggleEdit();
+    expect($("h1").hasAttribute("data-c2e-editing")).toBe(false);
+  });
+
+  it("gives editors the c2e-input class and marks the field while saving", async () => {
+    let release: () => void = () => {};
+    const adapter: StorageAdapter = {
+      load: () => ({}),
+      save: () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    };
+    document.body.innerHTML = html;
+    sessionStorage.setItem("__editable_session__", "1");
+    make({ storageAdapter: adapter }).mount(document.body);
+    await flush();
+    const $ = (selector: string) => document.querySelector(selector) as HTMLElement;
+
+    $("h1").click();
+    const input = $("h1 input") as HTMLInputElement;
+    expect(input.className).toBe("c2e-input");
+    key(input, "Enter");
+    await flush();
+    expect($("h1").hasAttribute("data-c2e-saving")).toBe(true);
+    release();
+    await flush();
+    expect($("h1").hasAttribute("data-c2e-saving")).toBe(false);
+  });
+});
+
 describe("keyboard access", () => {
   it("makes fields focusable only in edit mode", async () => {
     const { $, editor } = await setup();
     expect($("h1").tabIndex).toBe(0);
-    editor.toggleEdit();
+    await editor.toggleEdit();
     expect($("h1").hasAttribute("tabindex")).toBe(false);
   });
 

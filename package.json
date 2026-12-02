@@ -18,7 +18,8 @@
     "./server": {
       "types": "./server/index.d.ts",
       "import": "./server/index.js"
-    }
+    },
+    "./styles.css": "./dist/styles.css"
   },
   "files": [
     "dist",
@@ -28,7 +29,7 @@
   ],
   "scripts": {
     "clean": "rm -rf dist",
-    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "build": "npm run clean && tsc -p tsconfig.build.json && cp src/styles.css dist/styles.css",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check --write .",
@@ -107,5 +108,7 @@
       "limit": "3 kB"
     }
   ],
-  "sideEffects": false
+  "sideEffects": [
+    "*.css"
+  ]
 }

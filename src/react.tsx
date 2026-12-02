@@ -34,6 +34,7 @@ export const useEditableMode = () => useContext(EditableContext);
 // Keyboard exits return focus to the trigger so keyboard users keep their place.
 const useEditSession = (current: string, save: (draft: string) => Promise<void>) => {
   const [active, setActive] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(current);
   const done = useRef(false);
   const trigger = useRef<HTMLElement | null>(null);
@@ -50,22 +51,44 @@ const useEditSession = (current: string, save: (draft: string) => Promise<void>)
     setDraft(current);
     setActive(true);
   };
+
   const finish = async (commit: boolean, raw?: string, viaKeyboard = false) => {
     if (done.current) return;
     done.current = true;
     refocus.current = viaKeyboard;
     try {
-      if (commit) await save(raw ?? draft);
+      if (commit) {
+        setSaving(true);
+        await save(raw ?? draft);
+      }
     } catch {
       // Already reported through onError by saveValue.
     } finally {
+      setSaving(false);
       setActive(false);
     }
   };
+
+  const fieldProps = {
+    className: "c2e-input",
+    value: draft,
+    "data-c2e-saving": saving || undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
+    onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => void finish(true, e.currentTarget.value),
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (e.key === "Escape") void finish(false, undefined, true);
+      const isInput = e.currentTarget instanceof HTMLInputElement;
+      if (e.key === "Enter" && isInput && !e.nativeEvent.isComposing) {
+        void finish(true, e.currentTarget.value, true);
+      }
+    },
+  };
+
   const triggerProps = {
     ref: (el: HTMLElement | null) => {
       trigger.current = el;
     },
+    "data-c2e-editing": "",
     onClick: open,
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key !== "Enter" && e.key !== " ") return;
@@ -73,7 +96,8 @@ const useEditSession = (current: string, save: (draft: string) => Promise<void>)
       open();
     },
   };
-  return { active, draft, setDraft, finish, triggerProps };
+
+  return { active, fieldProps, triggerProps };
 };
 
 const toList = (raw: string) =>
@@ -89,51 +113,19 @@ export function Editable({ id, defaultValue, multiline }: EditableProps) {
   const { editor, editing } = useEditableMode();
   useEditorState(editor);
   const value = editor.getValue<string>(id, defaultValue);
-  const [hover, setHover] = useState(false);
-  const { active, draft, setDraft, finish, triggerProps } = useEditSession(value, (raw) => editor.saveValue(id, raw));
+  const { active, fieldProps, triggerProps } = useEditSession(value, (raw) => editor.saveValue(id, raw));
 
   if (!editing) return <>{value}</>;
 
   if (active) {
-    const props = {
-      autoFocus: true,
-      value: draft,
-      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
-      onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => void finish(true, e.currentTarget.value),
-    };
-    return multiline ? (
-      <textarea {...props} onKeyDown={(e) => e.key === "Escape" && void finish(false, undefined, true)} />
-    ) : (
-      <input
-        {...props}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") void finish(false, undefined, true);
-          if (e.key === "Enter" && !e.nativeEvent.isComposing) void finish(true, e.currentTarget.value, true);
-        }}
-      />
-    );
+    // biome-ignore lint/a11y/noAutofocus: the editor opens on an explicit user action.
+    return multiline ? <textarea autoFocus {...fieldProps} /> : <input autoFocus {...fieldProps} />;
   }
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a <button> would restyle inline text inside headings.
-    <span
-      role="button"
-      tabIndex={0}
-      {...triggerProps}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        display: "inline-flex",
-        gap: 8,
-        padding: "2px 6px",
-        borderRadius: 8,
-        border: hover ? "1px solid rgba(59,130,246,0.35)" : "1px solid transparent",
-        background: hover ? "rgba(59,130,246,0.07)" : "transparent",
-        cursor: "text",
-      }}
-    >
-      <span>{value}</span>
-      <small style={{ opacity: hover ? 1 : 0.65, fontSize: 10, textTransform: "uppercase" }}>Edit</small>
+    <span role="button" tabIndex={0} {...triggerProps}>
+      {value}
     </span>
   );
 }
@@ -143,55 +135,27 @@ export function EditableList({ id, defaultValue }: EditableListProps) {
   useEditorState(editor);
   const value = editor.getValue<string[]>(id, defaultValue);
   const items = value?.length ? value : defaultValue;
-  const [hover, setHover] = useState(false);
-  const { active, draft, setDraft, finish, triggerProps } = useEditSession(items.join("\n"), (raw) =>
+  const { active, fieldProps, triggerProps } = useEditSession(items.join("\n"), (raw) =>
     editor.saveValue(id, toList(raw)),
   );
 
-  if (!editing)
-    return (
-      <ul>
-        {items.map((item, i) => (
-          <li key={`${item}-${i}`}>{item}</li>
-        ))}
-      </ul>
-    );
+  const list = (
+    <ul>
+      {items.map((item, i) => (
+        <li key={`${item}-${i}`}>{item}</li>
+      ))}
+    </ul>
+  );
 
-  if (active) {
-    return (
-      <textarea
-        // biome-ignore lint/a11y/noAutofocus: the editor opens on an explicit user action.
-        autoFocus
-        value={draft}
-        onBlur={(e) => void finish(true, e.currentTarget.value)}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && void finish(false, undefined, true)}
-      />
-    );
-  }
+  if (!editing) return list;
+
+  // biome-ignore lint/a11y/noAutofocus: the editor opens on an explicit user action.
+  if (active) return <textarea autoFocus {...fieldProps} />;
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a <button> cannot contain the <ul>.
-    <div
-      role="button"
-      tabIndex={0}
-      {...triggerProps}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        padding: 10,
-        borderRadius: 12,
-        border: hover ? "1px solid rgba(59,130,246,0.35)" : "1px solid transparent",
-        background: hover ? "rgba(59,130,246,0.07)" : "transparent",
-        cursor: "text",
-      }}
-    >
-      <ul>
-        {items.map((item, i) => (
-          <li key={`${item}-${i}`}>{item}</li>
-        ))}
-      </ul>
-      <small style={{ opacity: hover ? 1 : 0.65, fontSize: 10, textTransform: "uppercase" }}>Edit list</small>
+    <div role="button" tabIndex={0} {...triggerProps}>
+      {list}
     </div>
   );
 }
