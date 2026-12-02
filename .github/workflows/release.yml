@@ -30,7 +30,17 @@ jobs:
           for pkg in packages/click2edit packages/react; do
             test "${GITHUB_REF_NAME#v}" = "$(node -p "require('./$pkg/package.json').version")"
           done
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm publish --workspaces --provenance --access public
+      - name: Skip if this version is already on npm (e.g. published manually)
+        id: published
+        run: |
+          if npm view "click2edit@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.published.outputs.skip != 'true'
+        run: npm run lint
+      - if: steps.published.outputs.skip != 'true'
+        run: npm run typecheck
+      - if: steps.published.outputs.skip != 'true'
+        run: npm test
+      - if: steps.published.outputs.skip != 'true'
+        run: npm publish --workspaces --provenance --access public
