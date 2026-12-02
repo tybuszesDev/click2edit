@@ -7,7 +7,7 @@
     <title>click2edit: let people edit their own website</title>
     <meta
       name="description"
-      content="Live demo of click2edit, a 1.7 kB library that turns any text on a page into an inline editor."
+      content="Live demo of click2edit, a 2 kB library that turns any text on a page into an inline editor."
     />
   </head>
   <body>
@@ -177,27 +177,128 @@
         </div>
 
         <aside class="inspector" aria-label="What happens under the hood">
-          <section>
-            <h2>Try it</h2>
-            <ol class="steps">
-              <li>Press <strong>Start editing</strong>. Any password works in this demo.</li>
-              <li>Click any highlighted text and type.</li>
-              <li>Press Enter or click away to save. Esc cancels.</li>
-              <li>Reload the page. Your edits are still there.</li>
-            </ol>
-          </section>
-          <section>
-            <h2>Field markup</h2>
-            <pre class="code" data-field-markup>Point at a highlighted field to see its markup.</pre>
-          </section>
-          <section>
-            <h2>Saved content</h2>
-            <pre class="code code-json" data-saved-content>Nothing saved yet. Your first edit appears here.</pre>
-            <p class="note">
-              Stored in this browser's localStorage, so only you see your edits.
-              <button type="button" class="link-button" data-reset>Reset demo</button>
-            </p>
-          </section>
+          <fieldset class="role-switch" data-role-switch>
+            <legend class="role-switch-label">View as</legend>
+            <button type="button" data-set-role="owner" aria-pressed="true">Site owner</button>
+            <button type="button" data-set-role="developer" aria-pressed="false">Developer</button>
+          </fieldset>
+
+          <div class="role-panel" data-role-panel="owner">
+            <section>
+              <h2>Try it</h2>
+              <ol class="steps">
+                <li>Press <strong>Start editing</strong>. Any password works in this demo.</li>
+                <li>Click any highlighted text and type.</li>
+                <li>Press Enter or click away to save. Esc cancels.</li>
+                <li>Reload the page. Your edits are still there.</li>
+                <li>
+                  Type letters into a price or a paragraph into a headline. The developer set limits on those fields.
+                  <button type="button" class="link-button" data-set-role="developer">See them as a developer</button>
+                </li>
+              </ol>
+            </section>
+            <section>
+              <h2>Field markup</h2>
+              <pre class="code" data-field-markup>Point at a highlighted field to see its markup.</pre>
+            </section>
+            <section>
+              <h2>Saved content</h2>
+              <pre class="code code-json" data-saved-content>Nothing saved yet. Your first edit appears here.</pre>
+              <p class="note">
+                Stored in this browser's localStorage, so only you see your edits.
+                <button type="button" class="link-button" data-reset>Reset demo</button>
+              </p>
+            </section>
+          </div>
+
+          <div class="role-panel" data-role-panel="developer" hidden>
+            <section>
+              <h2>Field limits</h2>
+              <p class="role-intro">
+                Limits keep edits from breaking the layout. You set them as attributes in your HTML; the site owner only
+                types within them and never sees these settings.
+              </p>
+              <label class="control">
+                <span>Field <span class="control-hint">or click one on the page</span></span>
+                <select data-limit-field></select>
+              </label>
+
+              <form class="limits-form" data-limits-form hidden>
+                <div class="control-group" data-show="text">
+                  <label class="control">
+                    <span>Max length</span>
+                    <input type="number" min="1" inputmode="numeric" placeholder="No limit" data-attr="maxlength" />
+                  </label>
+                  <label class="control control-check">
+                    <input type="checkbox" data-attr="required" />
+                    <span>Required</span>
+                  </label>
+                  <div class="control-group" data-show="single-line">
+                    <label class="control">
+                      <span>Type</span>
+                      <select data-attr="type">
+                        <option value="">Text</option>
+                        <option value="number">Number</option>
+                        <option value="email">Email</option>
+                        <option value="url">URL</option>
+                        <option value="tel">Phone</option>
+                      </select>
+                    </label>
+                    <p class="note note-warning" data-show="not-a-number" hidden>
+                      The field's text is not a plain number, so its editor would open empty.
+                    </p>
+                    <div class="control-row" data-show="number" hidden>
+                      <label class="control">
+                        <span>Min</span>
+                        <input type="number" data-attr="min" />
+                      </label>
+                      <label class="control">
+                        <span>Max</span>
+                        <input type="number" data-attr="max" />
+                      </label>
+                    </div>
+                    <label class="control">
+                      <span>Pattern <span class="control-hint">regular expression</span></span>
+                      <input type="text" spellcheck="false" placeholder=".*\d.*  (must contain a number)" data-attr="pattern" />
+                    </label>
+                    <label class="control">
+                      <span>Hint <span class="control-hint">shown when the pattern does not match</span></span>
+                      <input type="text" placeholder="Include the price" data-attr="title" />
+                    </label>
+                  </div>
+                  <p class="note" data-show="multiline" hidden>Multiline fields take length and required only.</p>
+                </div>
+
+                <div class="control-group" data-show="list" hidden>
+                  <label class="control">
+                    <span>Max items</span>
+                    <input type="number" min="1" inputmode="numeric" placeholder="No limit" data-attr="maxitems" />
+                  </label>
+                  <label class="control">
+                    <span>Max length per item</span>
+                    <input type="number" min="1" inputmode="numeric" placeholder="No limit" data-attr="maxlength" />
+                  </label>
+                </div>
+
+                <div class="limit-actions">
+                  <button type="button" class="secondary small" data-suggest-limits>Suggest limits</button>
+                  <button type="button" class="link-button" data-clear-limits>Remove limits</button>
+                </div>
+                <p class="note" data-suggest-reason aria-live="polite"></p>
+              </form>
+            </section>
+            <section>
+              <h2>Your HTML</h2>
+              <pre class="code" data-limit-markup>Pick a field to see its markup.</pre>
+            </section>
+            <section class="try-limits">
+              <button type="button" class="primary" data-try-limits>Try to break it</button>
+              <p class="note">
+                Switches to the site owner and opens this field. Your limits last until you reload; on your own site they
+                live in your HTML, or as props in <code>click2edit-react</code>.
+              </p>
+            </section>
+          </div>
         </aside>
       </section>
 

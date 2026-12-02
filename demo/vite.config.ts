@@ -11,6 +11,7 @@ export default defineConfig({
     alias: [
       { find: /^click2edit$/, replacement: path("../packages/click2edit/src/index.ts") },
       { find: /^click2edit\/styles\.css$/, replacement: path("../packages/click2edit/src/styles.css") },
+      { find: /^click2edit\/suggest$/, replacement: path("../packages/click2edit/src/suggest.ts") },
       { find: /^click2edit-react$/, replacement: path("../packages/react/src/index.tsx") },
     ],
   },
