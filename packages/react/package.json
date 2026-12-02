@@ -1,6 +1,6 @@
 {
   "name": "click2edit-react",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "React components for click2edit: <Editable>, <EditableList> and <EditableProvider>.",
   "type": "module",
   "main": "./dist/index.js",
