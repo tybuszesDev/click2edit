@@ -37,17 +37,18 @@ export const httpAdapter = ({ url, password }: HttpAdapterOptions): StorageAdapt
   return {
     load: async () => {
       const res = await fetch(url, { method: "GET", headers, credentials: "same-origin" });
-      if (!res.ok) return {};
+      if (!res.ok) throw new Error(`GET ${url} failed with HTTP ${res.status}`);
       const data = (await res.json()) as EditableContent;
-      return data && typeof data === "object" ? data : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
     },
     save: async (content) => {
-      await fetch(url, {
+      const res = await fetch(url, {
         method: "PUT",
         headers,
         credentials: "same-origin",
         body: JSON.stringify(content),
       });
+      if (!res.ok) throw new Error(`PUT ${url} failed with HTTP ${res.status}`);
     },
   };
 };
@@ -57,28 +58,24 @@ type HttpPasswordAuthOptions = {
   passwordField?: string;
 };
 
-export const httpPasswordAuth = ({
-  url,
-  passwordField = "password",
-}: HttpPasswordAuthOptions) => async (password: string): Promise<boolean> => {
-  const res = await fetch(url, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ [passwordField]: password }),
-  });
-  return res.ok;
-};
+export const httpPasswordAuth =
+  ({ url, passwordField = "password" }: HttpPasswordAuthOptions) =>
+  async (password: string): Promise<boolean> => {
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ [passwordField]: password }),
+    });
+    return res.ok;
+  };
 
 type VercelAdapterOptions = {
   password?: string;
   endpoint?: string;
 };
 
-export const vercelAdapter = ({
-  password,
-  endpoint = "/api/editable",
-}: VercelAdapterOptions = {}): StorageAdapter =>
+export const vercelAdapter = ({ password, endpoint = "/api/editable" }: VercelAdapterOptions = {}): StorageAdapter =>
   httpAdapter({
     url: endpoint,
     password,
@@ -86,9 +83,7 @@ export const vercelAdapter = ({
 
 type VercelPasswordAuthOptions = { endpoint?: string };
 
-export const vercelPasswordAuth = ({
-  endpoint = "/api/editable",
-}: VercelPasswordAuthOptions = {}) =>
+export const vercelPasswordAuth = ({ endpoint = "/api/editable" }: VercelPasswordAuthOptions = {}) =>
   httpPasswordAuth({
     url: endpoint,
   });

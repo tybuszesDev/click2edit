@@ -1,6 +1,15 @@
 :root {
   color-scheme: light;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
   background: #f6f8fc;
   color: #0f172a;
 }
@@ -14,8 +23,7 @@ body {
   min-height: 100vh;
   background:
     radial-gradient(1200px 500px at 10% -10%, rgba(56, 189, 248, 0.22), transparent 40%),
-    radial-gradient(1000px 420px at 95% 10%, rgba(99, 102, 241, 0.2), transparent 40%),
-    #f8fafc;
+    radial-gradient(1000px 420px at 95% 10%, rgba(99, 102, 241, 0.2), transparent 40%), #f8fafc;
 }
 
 #root {
@@ -173,4 +181,8 @@ body {
   .hero {
     padding: 22px;
   }
+}
+
+a.status-chip {
+  text-decoration: none;
 }

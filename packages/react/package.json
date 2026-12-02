@@ -1,0 +1,52 @@
+{
+  "name": "click2edit-react",
+  "version": "0.3.0",
+  "description": "React components for click2edit: <Editable>, <EditableList> and <EditableProvider>.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepack": "cp ../../LICENSE .",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "click2edit",
+    "react",
+    "inline-edit",
+    "click-to-edit",
+    "cms"
+  ],
+  "author": "Lukasz Tybuszewski",
+  "license": "MIT",
+  "homepage": "https://github.com/tybuszesDev/click2edit/tree/main/packages/react#readme",
+  "bugs": {
+    "url": "https://github.com/tybuszesDev/click2edit/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tybuszesDev/click2edit.git",
+    "directory": "packages/react"
+  },
+  "peerDependencies": {
+    "click2edit": "^0.3.0",
+    "react": ">=18"
+  }
+}

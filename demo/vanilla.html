@@ -3,14 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
     <title>click2edit vanilla demo</title>
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <div class="status-row">
       <div id="mode-chip" class="status-chip">Edit mode: OFF</div>
-      <div class="status-chip subtle">Storage: API + local fallback</div>
-      <button id="toggle-edit" class="button button-secondary">Toggle edit mode</button>
+      <div class="status-chip subtle">Storage: API or localStorage</div>
+      <button type="button" id="toggle-edit" class="button button-secondary">Toggle edit mode</button>
+      <a class="status-chip subtle" href="./">React version →</a>
     </div>
     <main class="page">
       <header class="hero">
@@ -27,8 +29,8 @@
           No CMS panel. No extra dashboard. Just click content, edit, and save instantly.
         </p>
         <div class="hero-actions">
-          <button class="button button-primary">Get started</button>
-          <button class="button button-secondary">Book a call</button>
+          <button type="button" class="button button-primary">Get started</button>
+          <button type="button" class="button button-secondary">Book a call</button>
         </div>
       </header>
 
@@ -51,11 +53,11 @@
           <h3>How to edit</h3>
           <ol>
             <li>Press Cmd/Ctrl + Shift + E</li>
-            <li>Type your server password (stored only in backend env)</li>
+            <li>Enter the password (any password works in the static demo)</li>
             <li>Click any highlighted text to edit</li>
-            <li>Blur to save, ESC to cancel</li>
+            <li>Enter or click away to save, Esc to cancel</li>
           </ol>
-          <button id="reset-storage" class="button button-ghost">Reset local/session storage</button>
+          <button type="button" id="reset-storage" class="button button-ghost">Reset local/session storage</button>
         </article>
       </section>
     </main>

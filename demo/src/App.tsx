@@ -1,82 +1,30 @@
-import React from "react";
-import {
-  editable,
-  httpAdapter,
-  localStorageAdapter,
-  vercelPasswordAuth,
-  type EditableContent,
-  type StorageAdapter,
-} from "../../src/index";
-import {
-  Editable,
-  EditableList,
-  EditableProvider,
-  useEditableMode,
-} from "../../src/react";
-
-const localAdapter = localStorageAdapter("__editable_demo_content__");
-const remoteAdapter = httpAdapter({ url: "/api/editable" });
-const authorizeRemote = vercelPasswordAuth({ endpoint: "/api/editable" });
-
-const hybridAdapter: StorageAdapter = {
-  async load() {
-    try {
-      const remote = await remoteAdapter.load();
-      if (Object.keys(remote).length > 0) return remote;
-    } catch {
-      // Keep local fallback for pure Vite local demo.
-    }
-    return localAdapter.load();
-  },
-  async save(content: EditableContent) {
-    localAdapter.save(content);
-    try {
-      await remoteAdapter.save(content);
-    } catch {
-      // Keep local fallback for pure Vite local demo.
-    }
-  },
-};
-
-editable.init({
-  authorize: async (password) => {
-    try {
-      return await authorizeRemote(password);
-    } catch {
-      // Keep local edit workflow in pure Vite mode without API.
-      return window.location.hostname === "localhost";
-    }
-  },
-  storageAdapter: hybridAdapter,
-});
+import { Editable, EditableList, EditableProvider, useEditableMode } from "click2edit-react";
+import { editor, resetDemo } from "./editor";
 
 const defaultFeatures = ["SEO on-page", "Hosting setup", "1 runda poprawek"];
 
-const reset = () => {
-  localStorage.removeItem("__editable_demo_content__");
-  sessionStorage.removeItem("__editable_session__");
-  window.location.reload();
-};
-
 export function App() {
   return (
-    <EditableProvider>
+    <EditableProvider editor={editor}>
       <DemoContent />
     </EditableProvider>
   );
 }
 
 function DemoContent() {
-  const { editor, editing } = useEditableMode();
+  const { editing } = useEditableMode();
 
   return (
     <>
       <div className="status-row">
         <div className="status-chip">{editing ? "Edit mode: ON" : "Edit mode: OFF"}</div>
-        <div className="status-chip subtle">Storage: API + local fallback</div>
-        <button className="button button-secondary" onClick={() => editor.toggleEdit()}>
+        <div className="status-chip subtle">Storage: API or localStorage</div>
+        <button type="button" className="button button-secondary" onClick={() => editor.toggleEdit()}>
           Toggle edit mode
         </button>
+        <a className="status-chip subtle" href="vanilla.html">
+          Vanilla JS version →
+        </a>
       </div>
       <main className="page">
         <header className="hero">
@@ -92,8 +40,12 @@ function DemoContent() {
             />
           </p>
           <div className="hero-actions">
-            <button className="button button-primary">Get started</button>
-            <button className="button button-secondary">Book a call</button>
+            <button type="button" className="button button-primary">
+              Get started
+            </button>
+            <button type="button" className="button button-secondary">
+              Book a call
+            </button>
           </div>
         </header>
 
@@ -111,11 +63,11 @@ function DemoContent() {
             <h3>How to edit</h3>
             <ol>
               <li>Press Cmd/Ctrl + Shift + E</li>
-              <li>Type your server password (stored only in backend env)</li>
+              <li>Enter the password (any password works in the static demo)</li>
               <li>Click any highlighted text to edit</li>
-              <li>Blur to save, ESC to cancel</li>
+              <li>Enter or click away to save, Esc to cancel</li>
             </ol>
-            <button className="button button-ghost" onClick={reset}>
+            <button type="button" className="button button-ghost" onClick={resetDemo}>
               Reset local/session storage
             </button>
           </article>
