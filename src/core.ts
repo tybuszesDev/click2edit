@@ -139,6 +139,11 @@ export function createEditable(): EditableInstance {
     node.style.transition = "all 160ms ease";
   };
 
+  const setFocusable = (node: HTMLElement) => {
+    if (editing) node.tabIndex = 0;
+    else node.removeAttribute("tabindex");
+  };
+
   // Every editor finishes exactly once: Enter + blur must not save twice,
   // and Escape must not save through the blur fired when the input is removed.
   const bindEditor = (
@@ -149,7 +154,8 @@ export function createEditable(): EditableInstance {
   ) => {
     let done = false;
     openNodes.add(node);
-    const finish = async (commit: boolean) => {
+    // Keyboard exits return focus to the field so keyboard users keep their place.
+    const finish = async (commit: boolean, refocus = false) => {
       if (done) return;
       done = true;
       try {
@@ -159,15 +165,16 @@ export function createEditable(): EditableInstance {
       } finally {
         openNodes.delete(node);
         renderMountedRoots();
+        if (refocus) node.focus();
       }
     };
     field.addEventListener("blur", () => void finish(true));
     field.addEventListener("keydown", (e) => {
       const event = e as KeyboardEvent;
-      if (event.key === "Escape") void finish(false);
+      if (event.key === "Escape") void finish(false, true);
       else if (event.key === "Enter" && commitOnEnter && !event.isComposing) {
         event.preventDefault();
-        void finish(true);
+        void finish(true, true);
       }
     });
   };
@@ -221,6 +228,7 @@ export function createEditable(): EditableInstance {
         const value = getValue<string>(id, fallback);
         node.textContent = value;
         applyInlineStyles(node);
+        setFocusable(node);
       });
 
       root.querySelectorAll<HTMLElement>("[data-editable-list]").forEach((node) => {
@@ -239,32 +247,38 @@ export function createEditable(): EditableInstance {
           }),
         );
         applyListStyles(node);
+        setFocusable(node);
       });
     });
   };
 
   const mount = (root: ParentNode = document) => {
-    const clickHandler = (event: Event) => {
-      if (!editing) return;
-      const target = event.target as HTMLElement | null;
-      if (!target) return;
+    const open = (event: Event, target: HTMLElement) => {
       const field = target.closest<HTMLElement>("[data-editable]");
       const list = target.closest<HTMLElement>("[data-editable-list]");
       if ((field && openNodes.has(field)) || (list && openNodes.has(list))) return;
       if (field) {
         event.preventDefault();
-        const id = field.dataset.editable || "";
-        openInlineEditor(field, id, field.dataset.editableMultiline === "true");
+        openInlineEditor(field, field.dataset.editable || "", field.dataset.editableMultiline === "true");
       } else if (list) {
         event.preventDefault();
-        const id = list.dataset.editableList || "";
-        openListEditor(list, id);
+        openListEditor(list, list.dataset.editableList || "");
       }
+    };
+    const clickHandler = (event: Event) => {
+      if (editing && event.target instanceof HTMLElement) open(event, event.target);
+    };
+    // Enter on a focused field (not on an open input inside it) opens the editor.
+    const keyHandler = (event: Event) => {
+      const { key, target } = event as KeyboardEvent;
+      if (!editing || key !== "Enter" || !(target instanceof HTMLElement)) return;
+      if (target.matches("[data-editable], [data-editable-list]")) open(event, target);
     };
 
     const mounted = { root, clickHandler };
     mountedRoots.add(mounted);
     root.addEventListener("click", clickHandler);
+    root.addEventListener("keydown", keyHandler);
     void load().then(renderMountedRoots);
     const unsub = subscribe(renderMountedRoots);
 
@@ -272,6 +286,7 @@ export function createEditable(): EditableInstance {
       unsub();
       mountedRoots.delete(mounted);
       root.removeEventListener("click", clickHandler);
+      root.removeEventListener("keydown", keyHandler);
     };
   };
 

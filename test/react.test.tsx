@@ -106,3 +106,16 @@ describe("<EditableList>", () => {
     expect(store.data()).toEqual({ features: ["One", "Two"] });
   });
 });
+
+describe("keyboard access", () => {
+  it("opens with Enter and returns focus to the trigger after Escape", async () => {
+    const { store } = await setup();
+    const trigger = container.querySelector<HTMLElement>("h1 > [role=button]")!;
+    expect(trigger.tabIndex).toBe(0);
+    await act(async () => key(trigger, "Enter"));
+    const input = container.querySelector("input")!;
+    await act(async () => key(input, "Escape"));
+    expect(store.save).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(container.querySelector("h1 > [role=button]"));
+  });
+});

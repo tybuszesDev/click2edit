@@ -299,3 +299,24 @@ describe("errors", () => {
     expect(log).toHaveBeenCalledWith("[click2edit] load failed", expect.any(Error));
   });
 });
+
+describe("keyboard access", () => {
+  it("makes fields focusable only in edit mode", async () => {
+    const { $, editor } = await setup();
+    expect($("h1").tabIndex).toBe(0);
+    editor.toggleEdit();
+    expect($("h1").hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("opens the editor with Enter and returns focus after Escape", async () => {
+    const { $, store } = await setup();
+    $("h1").focus();
+    key($("h1"), "Enter");
+    const input = $<HTMLInputElement>("h1 input");
+    expect(input).not.toBeNull();
+    key(input, "Escape");
+    await flush();
+    expect(store.save).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe($("h1"));
+  });
+});

@@ -30,18 +30,29 @@ export const useEditableMode = () => useContext(EditableContext);
 // Finishes an edit exactly once: Enter + blur must not save twice and
 // Escape must not save through the blur fired when the input unmounts.
 // The committed value is read from the field itself, never from a stale closure.
+// Keyboard exits return focus to the trigger so keyboard users keep their place.
 const useEditSession = (current: string, save: (draft: string) => Promise<void>) => {
   const [active, setActive] = useState(false);
   const [draft, setDraft] = useState(current);
   const done = useRef(false);
+  const trigger = useRef<HTMLElement | null>(null);
+  const refocus = useRef(false);
+
+  useEffect(() => {
+    if (active || !refocus.current) return;
+    refocus.current = false;
+    trigger.current?.focus();
+  }, [active]);
+
   const open = () => {
     done.current = false;
     setDraft(current);
     setActive(true);
   };
-  const finish = async (commit: boolean, raw?: string) => {
+  const finish = async (commit: boolean, raw?: string, viaKeyboard = false) => {
     if (done.current) return;
     done.current = true;
+    refocus.current = viaKeyboard;
     try {
       if (commit) await save(raw ?? draft);
     } catch {
@@ -50,7 +61,20 @@ const useEditSession = (current: string, save: (draft: string) => Promise<void>)
       setActive(false);
     }
   };
-  return { active, draft, setDraft, open, finish };
+  const triggerProps = {
+    ref: (el: HTMLElement | null) => {
+      trigger.current = el;
+    },
+    role: "button",
+    tabIndex: 0,
+    onClick: open,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      open();
+    },
+  };
+  return { active, draft, setDraft, finish, triggerProps };
 };
 
 const toList = (raw: string) =>
@@ -67,7 +91,7 @@ export function Editable({ id, defaultValue, multiline }: EditableProps) {
   useEditorState(editor);
   const value = editor.getValue<string>(id, defaultValue);
   const [hover, setHover] = useState(false);
-  const { active, draft, setDraft, open, finish } = useEditSession(value, (raw) => editor.saveValue(id, raw));
+  const { active, draft, setDraft, finish, triggerProps } = useEditSession(value, (raw) => editor.saveValue(id, raw));
 
   if (!editing) return <>{value}</>;
 
@@ -79,13 +103,13 @@ export function Editable({ id, defaultValue, multiline }: EditableProps) {
       onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => void finish(true, e.currentTarget.value),
     };
     return multiline ? (
-      <textarea {...props} onKeyDown={(e) => e.key === "Escape" && void finish(false)} />
+      <textarea {...props} onKeyDown={(e) => e.key === "Escape" && void finish(false, undefined, true)} />
     ) : (
       <input
         {...props}
         onKeyDown={(e) => {
-          if (e.key === "Escape") void finish(false);
-          if (e.key === "Enter" && !e.nativeEvent.isComposing) void finish(true, e.currentTarget.value);
+          if (e.key === "Escape") void finish(false, undefined, true);
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) void finish(true, e.currentTarget.value, true);
         }}
       />
     );
@@ -93,7 +117,7 @@ export function Editable({ id, defaultValue, multiline }: EditableProps) {
 
   return (
     <span
-      onClick={open}
+      {...triggerProps}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
@@ -118,7 +142,7 @@ export function EditableList({ id, defaultValue }: EditableListProps) {
   const value = editor.getValue<string[]>(id, defaultValue);
   const items = value?.length ? value : defaultValue;
   const [hover, setHover] = useState(false);
-  const { active, draft, setDraft, open, finish } = useEditSession(items.join("\n"), (raw) =>
+  const { active, draft, setDraft, finish, triggerProps } = useEditSession(items.join("\n"), (raw) =>
     editor.saveValue(id, toList(raw)),
   );
 
@@ -131,14 +155,14 @@ export function EditableList({ id, defaultValue }: EditableListProps) {
         value={draft}
         onBlur={(e) => void finish(true, e.currentTarget.value)}
         onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && void finish(false)}
+        onKeyDown={(e) => e.key === "Escape" && void finish(false, undefined, true)}
       />
     );
   }
 
   return (
     <div
-      onClick={open}
+      {...triggerProps}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
