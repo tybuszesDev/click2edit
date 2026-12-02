@@ -23,6 +23,17 @@ export function App() {
 }
 ```
 
+### Limits
+
+`<Editable>` takes the native input limits `maxLength`, `minLength`, `required`, `type`, `pattern`, `min`, `max`, `step` and `title`. `type`, `pattern`, `min`, `max` and `step` apply to single-line fields only. `<EditableList>` takes `maxItems` and `maxLength` (per item).
+
+```tsx
+<Editable id="plan.price" defaultValue="$12 / month" pattern=".*\d.*" maxLength={16} required />
+<EditableList id="features" defaultValue={["Fast", "Tiny"]} maxItems={6} maxLength={30} />
+```
+
+A changed value that breaks a limit is not saved: the editor stays open, marked with `aria-invalid` and `data-c2e-invalid`. Enter shows the browser's message; Esc cancels. See [Limits](https://github.com/tybuszesDev/click2edit#limits) in the main README.
+
 `useEditableMode()` returns `{ editor, editing }` for custom UI such as a toggle button. All options (auth, storage, errors) are configured on the core editor; see the [main README](https://github.com/tybuszesDev/click2edit#readme).
 
 MIT

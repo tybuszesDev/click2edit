@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Per-field limits: `data-editable-maxlength`, `-minlength`, `-required`, `-type`, `-pattern`, `-min`, `-max`, `-step` and `-title` on fields, and `data-editable-maxitems` and `data-editable-maxlength` (per item) on lists. The browser enforces them on the editor. A changed value that breaks a limit is not saved: the editor stays open, marked with `[data-c2e-invalid]` and `aria-invalid`, until the value is fixed or Esc is pressed.
+- `click2edit-react`: the same limits as props on `<Editable>` (`maxLength`, `pattern`, `type`, ...) and `<EditableList>` (`maxItems`, `maxLength`).
+- `click2edit/suggest`: `suggestLimits()` proposes limits from each field's text and layout, and can apply them to fields that have none. It is a separate import and adds nothing to the core bundle.
+- `--c2e-invalid` CSS variable in `click2edit/styles.css`.
+
+### Changed
+
+- Turning edit mode off closes open editors: valid changes are saved, invalid ones are dropped. Before, an open editor stayed on the page.
+
 ## 0.3.1 (2026-12-02)
 
 ### Fixed

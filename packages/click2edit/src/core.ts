@@ -31,6 +31,11 @@ const toList = (raw: string) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
+// data-editable-<name> attributes copied onto the editor as native constraints, so the
+// browser enforces maxlength while typing and explains every violation in its own language.
+// "type" comes first: changing it later would sanitize the value.
+const LIMITS = ["type", "maxlength", "minlength", "pattern", "min", "max", "step", "required", "title"];
+
 export type EditableInstance = {
   init: (options: InitOptions) => void;
   subscribe: (listener: Listener) => () => void;
@@ -68,7 +73,8 @@ export function createEditable(options?: InitOptions): EditableInstance {
   const listeners = new Set<Listener>();
   const mountedRoots = new Set<ParentNode>();
   const unmounts = new Set<() => void>();
-  const openNodes = new Set<HTMLElement>();
+  // Open editors and how to close each one when edit mode is turned off.
+  const openNodes = new Map<HTMLElement, () => void>();
   let removeHotkey: (() => void) | null = null;
   let authorizing: Promise<boolean> | null = null;
 
@@ -157,6 +163,8 @@ export function createEditable(options?: InitOptions): EditableInstance {
 
   // Every editor finishes exactly once: Enter + blur must not save twice,
   // and Escape must not save through the blur fired when the input is removed.
+  // A changed value that breaks a limit is not saved: the editor stays open and
+  // is marked invalid, so nothing typed is lost. Escape still cancels.
   const bindEditor = (
     node: HTMLElement,
     field: HTMLInputElement | HTMLTextAreaElement,
@@ -165,14 +173,24 @@ export function createEditable(options?: InitOptions): EditableInstance {
   ) => {
     let done = false;
     const initial = field.value;
-    openNodes.add(node);
+    const markInvalid = (invalid: boolean) => {
+      node.toggleAttribute("data-c2e-invalid", invalid);
+      field.setAttribute("aria-invalid", String(invalid));
+    };
     // Keyboard exits return focus to the field so keyboard users keep their place.
     const finish = async (commit: boolean, refocus = false) => {
       if (done) return;
+      // An unchanged field is not saved, so page defaults never get frozen into storage.
+      const changed = commit && field.value !== initial;
+      if (changed && !field.checkValidity()) {
+        markInvalid(true);
+        // Only on Enter: on blur, showing the message could pull focus back into the field.
+        if (refocus) field.reportValidity();
+        return;
+      }
       done = true;
       try {
-        // An unchanged field is not saved, so page defaults never get frozen into storage.
-        if (commit && field.value !== initial) {
+        if (changed) {
           node.toggleAttribute("data-c2e-saving", true);
           await save(field.value);
         }
@@ -180,11 +198,17 @@ export function createEditable(options?: InitOptions): EditableInstance {
         // Already reported through onError by saveValue.
       } finally {
         node.removeAttribute("data-c2e-saving");
+        node.removeAttribute("data-c2e-invalid");
         openNodes.delete(node);
         renderMountedRoots();
         if (refocus) node.focus();
       }
     };
+    // Leaving edit mode keeps valid changes and drops invalid ones.
+    openNodes.set(node, () => void finish(field.checkValidity()));
+    field.addEventListener("input", () => {
+      if (node.hasAttribute("data-c2e-invalid")) markInvalid(!field.checkValidity());
+    });
     field.addEventListener("blur", () => void finish(true));
     field.addEventListener("keydown", (e) => {
       const event = e as KeyboardEvent;
@@ -200,6 +224,10 @@ export function createEditable(options?: InitOptions): EditableInstance {
     const initial = getValue<string>(id, defaultOf(node));
     const input = document.createElement(multiline ? "textarea" : "input");
     input.className = "c2e-input";
+    for (const name of LIMITS) {
+      const limit = node.getAttribute(`data-editable-${name}`);
+      if (limit !== null) input.setAttribute(name, limit);
+    }
     input.value = initial;
 
     bindEditor(node, input, !multiline, (raw) => saveValue(id, raw));
@@ -215,6 +243,20 @@ export function createEditable(options?: InitOptions): EditableInstance {
     const textarea = document.createElement("textarea");
     textarea.className = "c2e-input";
     textarea.value = draft;
+    // On lists, maxlength applies to each item. Registered before bindEditor's
+    // input listener, which reads the validity set here.
+    const maxItems = Number(node.dataset.editableMaxitems) || Infinity;
+    const maxLength = Number(node.dataset.editableMaxlength) || Infinity;
+    textarea.addEventListener("input", () => {
+      const list = toList(textarea.value);
+      textarea.setCustomValidity(
+        list.length > maxItems
+          ? `Max ${maxItems} items`
+          : list.some((item) => item.length > maxLength)
+            ? `Max ${maxLength} characters per item`
+            : "",
+      );
+    });
 
     bindEditor(node, textarea, false, (raw) => saveValue(id, toList(raw)));
 
@@ -301,6 +343,7 @@ export function createEditable(options?: InitOptions): EditableInstance {
 
   const setEditing = (next: boolean) => {
     editing = next;
+    if (!next) for (const close of openNodes.values()) close();
     persistSession();
     notify();
   };
