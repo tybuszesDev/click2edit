@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanups.splice(0).forEach((fn) => fn());
+  for (const cleanup of cleanups.splice(0)) cleanup();
   document.body.innerHTML = "";
 });
 
@@ -216,7 +216,10 @@ describe("edit mode", () => {
     const authorize = vi.fn(async (pw: string) => pw === "server-secret");
     const editor = createEditable();
     editor.init({ authorize, storageAdapter: memoryAdapter().adapter });
-    vi.stubGlobal("prompt", vi.fn(() => "server-secret"));
+    vi.stubGlobal(
+      "prompt",
+      vi.fn(() => "server-secret"),
+    );
 
     editor.toggleEdit();
     await flush();

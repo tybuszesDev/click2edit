@@ -1,18 +1,12 @@
-import React from "react";
 import {
+  type EditableContent,
   editable,
   httpAdapter,
   localStorageAdapter,
-  vercelPasswordAuth,
-  type EditableContent,
   type StorageAdapter,
+  vercelPasswordAuth,
 } from "../../src/index";
-import {
-  Editable,
-  EditableList,
-  EditableProvider,
-  useEditableMode,
-} from "../../src/react";
+import { Editable, EditableList, EditableProvider, useEditableMode } from "../../src/react";
 
 const localAdapter = localStorageAdapter("__editable_demo_content__");
 const remoteAdapter = httpAdapter({ url: "/api/editable" });
@@ -74,7 +68,7 @@ function DemoContent() {
       <div className="status-row">
         <div className="status-chip">{editing ? "Edit mode: ON" : "Edit mode: OFF"}</div>
         <div className="status-chip subtle">Storage: API + local fallback</div>
-        <button className="button button-secondary" onClick={() => editor.toggleEdit()}>
+        <button type="button" className="button button-secondary" onClick={() => editor.toggleEdit()}>
           Toggle edit mode
         </button>
       </div>
@@ -92,8 +86,12 @@ function DemoContent() {
             />
           </p>
           <div className="hero-actions">
-            <button className="button button-primary">Get started</button>
-            <button className="button button-secondary">Book a call</button>
+            <button type="button" className="button button-primary">
+              Get started
+            </button>
+            <button type="button" className="button button-secondary">
+              Book a call
+            </button>
           </div>
         </header>
 
@@ -115,7 +113,7 @@ function DemoContent() {
               <li>Click any highlighted text to edit</li>
               <li>Blur to save, ESC to cancel</li>
             </ol>
-            <button className="button button-ghost" onClick={reset}>
+            <button type="button" className="button button-ghost" onClick={reset}>
               Reset local/session storage
             </button>
           </article>

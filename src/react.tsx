@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { editable, type EditableInstance } from "./core.js";
+import type React from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type EditableInstance, editable } from "./core.js";
 
 type EditableProviderProps = { children: React.ReactNode; editor?: EditableInstance };
 type EditableContextValue = { editor: EditableInstance; editing: boolean };
@@ -65,8 +66,6 @@ const useEditSession = (current: string, save: (draft: string) => Promise<void>)
     ref: (el: HTMLElement | null) => {
       trigger.current = el;
     },
-    role: "button",
-    tabIndex: 0,
     onClick: open,
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key !== "Enter" && e.key !== " ") return;
@@ -116,7 +115,10 @@ export function Editable({ id, defaultValue, multiline }: EditableProps) {
   }
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a <button> would restyle inline text inside headings.
     <span
+      role="button"
+      tabIndex={0}
       {...triggerProps}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -146,11 +148,19 @@ export function EditableList({ id, defaultValue }: EditableListProps) {
     editor.saveValue(id, toList(raw)),
   );
 
-  if (!editing) return <ul>{items.map((item, i) => <li key={`${item}-${i}`}>{item}</li>)}</ul>;
+  if (!editing)
+    return (
+      <ul>
+        {items.map((item, i) => (
+          <li key={`${item}-${i}`}>{item}</li>
+        ))}
+      </ul>
+    );
 
   if (active) {
     return (
       <textarea
+        // biome-ignore lint/a11y/noAutofocus: the editor opens on an explicit user action.
         autoFocus
         value={draft}
         onBlur={(e) => void finish(true, e.currentTarget.value)}
@@ -161,7 +171,10 @@ export function EditableList({ id, defaultValue }: EditableListProps) {
   }
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a <button> cannot contain the <ul>.
     <div
+      role="button"
+      tabIndex={0}
       {...triggerProps}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -173,7 +186,11 @@ export function EditableList({ id, defaultValue }: EditableListProps) {
         cursor: "text",
       }}
     >
-      <ul>{items.map((item, i) => <li key={`${item}-${i}`}>{item}</li>)}</ul>
+      <ul>
+        {items.map((item, i) => (
+          <li key={`${item}-${i}`}>{item}</li>
+        ))}
+      </ul>
       <small style={{ opacity: hover ? 1 : 0.65, fontSize: 10, textTransform: "uppercase" }}>Edit list</small>
     </div>
   );

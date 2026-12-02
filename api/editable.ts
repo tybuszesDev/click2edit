@@ -1,10 +1,15 @@
-import { list, put } from "@vercel/blob";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+
+// Minimal shapes of Vercel's Node.js request/response helpers.
+type Request = IncomingMessage & { body?: unknown };
+type Response = ServerResponse & { status: (code: number) => Response };
+
+import { list, put } from "@vercel/blob";
 
 const PATHNAME = "click2edit/editable-content.json";
 const MAX_BODY_BYTES = 100 * 1024;
-const resolveBlobToken = () =>
-  process.env.BLOB_READ_WRITE_TOKEN || process.env.click2edit_READ_WRITE_TOKEN || "";
+const resolveBlobToken = () => process.env.BLOB_READ_WRITE_TOKEN || process.env.click2edit_READ_WRITE_TOKEN || "";
 
 // Hashing first makes the comparison constant-time regardless of input length.
 const safeEqual = (a: string, b: string) => {
@@ -17,8 +22,10 @@ const safeEqual = (a: string, b: string) => {
 const MAX_FAILED_ATTEMPTS = 10;
 const FAILED_WINDOW_MS = 15 * 60 * 1000;
 const failures = new Map<string, { count: number; reset: number }>();
-const clientKey = (req: any) =>
-  String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+const clientKey = (req: Request) =>
+  String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown")
+    .split(",")[0]
+    .trim();
 const isBlocked = (key: string) => {
   const entry = failures.get(key);
   return !!entry && entry.reset > Date.now() && entry.count >= MAX_FAILED_ATTEMPTS;
@@ -35,7 +42,7 @@ const parseObject = (value: unknown): Record<string, unknown> => {
   return value as Record<string, unknown>;
 };
 
-const parseBody = (req: any): unknown => {
+const parseBody = (req: Request): unknown => {
   if (typeof req.body === "string") {
     try {
       return JSON.parse(req.body);
@@ -59,8 +66,7 @@ const parseCookies = (cookieHeader: string | undefined) =>
       }),
   );
 
-const sign = (input: string, secret: string) =>
-  createHmac("sha256", secret).update(input).digest("base64url");
+const sign = (input: string, secret: string) => createHmac("sha256", secret).update(input).digest("base64url");
 
 const issueSessionToken = (secret: string) => {
   const payload = JSON.stringify({ exp: Date.now() + 1000 * 60 * 60 * 24 });
@@ -99,11 +105,11 @@ const getBlobJson = async (): Promise<Record<string, unknown>> => {
   return parseObject(await response.json());
 };
 
-const getRequestBody = (req: any): Record<string, unknown> => {
+const getRequestBody = (req: Request): Record<string, unknown> => {
   return parseObject(parseBody(req));
 };
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req: Request, res: Response) {
   try {
     // Same-origin only: no CORS headers are sent on purpose.
     res.setHeader("content-type", "application/json; charset=utf-8");
@@ -177,8 +183,8 @@ export default async function handler(req: any, res: any) {
     }
 
     res.status(405).end(JSON.stringify({ error: "Method Not Allowed" }));
-  } catch (error: any) {
-    const message = error?.message || "Unhandled function error";
-    res.status(500).end(JSON.stringify({ error: message }));
+  } catch (error) {
+    console.error("[click2edit]", error);
+    res.status(500).end(JSON.stringify({ error: "Internal Server Error" }));
   }
 }

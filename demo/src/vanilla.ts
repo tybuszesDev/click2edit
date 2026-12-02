@@ -1,10 +1,10 @@
 import {
+  type EditableContent,
   editable,
   httpAdapter,
   localStorageAdapter,
-  vercelPasswordAuth,
-  type EditableContent,
   type StorageAdapter,
+  vercelPasswordAuth,
 } from "../../src/index";
 
 const localAdapter = localStorageAdapter("__editable_demo_content__");

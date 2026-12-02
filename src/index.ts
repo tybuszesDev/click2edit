@@ -1,4 +1,4 @@
-export { editable, createEditable } from "./core.js";
-export { httpAdapter, localStorageAdapter, vercelAdapter, httpPasswordAuth, vercelPasswordAuth } from "./storage.js";
-export type { EditableInstance, InitOptions, ErrorInfo } from "./core.js";
-export type { StorageAdapter, EditableContent } from "./storage.js";
+export type { EditableInstance, ErrorInfo, InitOptions } from "./core.js";
+export { createEditable, editable } from "./core.js";
+export type { EditableContent, StorageAdapter } from "./storage.js";
+export { httpAdapter, httpPasswordAuth, localStorageAdapter, vercelAdapter, vercelPasswordAuth } from "./storage.js";

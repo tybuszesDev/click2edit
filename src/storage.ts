@@ -58,28 +58,24 @@ type HttpPasswordAuthOptions = {
   passwordField?: string;
 };
 
-export const httpPasswordAuth = ({
-  url,
-  passwordField = "password",
-}: HttpPasswordAuthOptions) => async (password: string): Promise<boolean> => {
-  const res = await fetch(url, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ [passwordField]: password }),
-  });
-  return res.ok;
-};
+export const httpPasswordAuth =
+  ({ url, passwordField = "password" }: HttpPasswordAuthOptions) =>
+  async (password: string): Promise<boolean> => {
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ [passwordField]: password }),
+    });
+    return res.ok;
+  };
 
 type VercelAdapterOptions = {
   password?: string;
   endpoint?: string;
 };
 
-export const vercelAdapter = ({
-  password,
-  endpoint = "/api/editable",
-}: VercelAdapterOptions = {}): StorageAdapter =>
+export const vercelAdapter = ({ password, endpoint = "/api/editable" }: VercelAdapterOptions = {}): StorageAdapter =>
   httpAdapter({
     url: endpoint,
     password,
@@ -87,9 +83,7 @@ export const vercelAdapter = ({
 
 type VercelPasswordAuthOptions = { endpoint?: string };
 
-export const vercelPasswordAuth = ({
-  endpoint = "/api/editable",
-}: VercelPasswordAuthOptions = {}) =>
+export const vercelPasswordAuth = ({ endpoint = "/api/editable" }: VercelPasswordAuthOptions = {}) =>
   httpPasswordAuth({
     url: endpoint,
   });

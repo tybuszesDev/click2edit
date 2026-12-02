@@ -22,7 +22,9 @@ const start = async (options: EditableServerOptions = {}) => {
   return { request, filePath };
 };
 
-afterEach(() => servers.splice(0).forEach((server) => server.close()));
+afterEach(() => {
+  for (const server of servers.splice(0)) server.close();
+});
 
 describe("createEditableServer", () => {
   it("stores and returns content", async () => {

@@ -1,4 +1,4 @@
-import { localStorageAdapter, type EditableContent, type StorageAdapter } from "./storage.js";
+import { type EditableContent, localStorageAdapter, type StorageAdapter } from "./storage.js";
 
 export type ErrorInfo = { type: "load" } | { type: "save"; id: string; value: unknown };
 
@@ -59,7 +59,9 @@ export function createEditable(): EditableInstance {
   const openNodes = new Set<HTMLElement>();
 
   const adapter = () => config.storageAdapter ?? localStorageAdapter(config.storageKey);
-  const notify = () => listeners.forEach((listener) => listener());
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
 
   const reportError = (error: unknown, info: ErrorInfo) => {
     if (config.onError) config.onError(error, info);
@@ -93,14 +95,14 @@ export function createEditable(): EditableInstance {
 
   // Optimistic: the new value renders immediately and is rolled back if the
   // adapter rejects. Rejects with the adapter error after reporting it.
-  const saveValue = async <T,>(id: string, next: T) => {
+  const saveValue = async <T>(id: string, next: T) => {
     await load();
     if (!loaded) {
       const error = new Error("Content failed to load; refusing to save over it");
       reportError(error, { type: "save", id, value: next });
       throw error;
     }
-    const hadPrevious = Object.prototype.hasOwnProperty.call(content, id);
+    const hadPrevious = Object.hasOwn(content, id);
     const previous = content[id];
     content = { ...content, [id]: next };
     notify();
@@ -118,8 +120,7 @@ export function createEditable(): EditableInstance {
     config.onSave?.(id, next);
   };
 
-  const getValue = <T,>(id: string, defaultValue: T): T =>
-    (content[id] as T | undefined) ?? defaultValue;
+  const getValue = <T>(id: string, defaultValue: T): T => (content[id] as T | undefined) ?? defaultValue;
 
   const applyInlineStyles = (node: HTMLElement) => {
     node.style.cursor = editing ? "text" : "";
@@ -201,7 +202,11 @@ export function createEditable(): EditableInstance {
 
   const openListEditor = (node: HTMLElement, id: string) => {
     const items = getValue<string[]>(id, []);
-    const draft = items.length ? items.join("\n") : Array.from(node.querySelectorAll("li")).map((x) => x.textContent || "").join("\n");
+    const draft = items.length
+      ? items.join("\n")
+      : Array.from(node.querySelectorAll("li"))
+          .map((x) => x.textContent || "")
+          .join("\n");
     const textarea = document.createElement("textarea");
     textarea.value = draft;
     textarea.style.width = "100%";
