@@ -11,6 +11,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./suggest": {
+      "types": "./dist/suggest.d.ts",
+      "import": "./dist/suggest.js"
+    },
     "./server": {
       "types": "./server/index.d.ts",
       "import": "./server/index.js"

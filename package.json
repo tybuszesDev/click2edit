@@ -25,6 +25,12 @@
       "limit": "2 kB"
     },
     {
+      "name": "click2edit/suggest",
+      "path": "packages/click2edit/dist/suggest.js",
+      "import": "{ suggestLimits }",
+      "limit": "1.2 kB"
+    },
+    {
       "name": "click2edit-react",
       "path": "packages/react/dist/index.js",
       "import": "{ Editable, EditableList, EditableProvider }",
